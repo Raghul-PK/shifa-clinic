@@ -476,7 +476,10 @@ export function DashboardPage({
                 {displayedList.map(({ visit, patient }) => {
                   const badge = statusBadge(visit.status);
                   return (
-                    <div key={visit.id} className="appointment-row">
+                    <div
+                      key={visit.id}
+                      className={`appointment-row ${visit.status === 'completed' ? 'appointment-row-completed' : ''}`}
+                    >
                       <div className="appointment-main">
                         <span className="op-pill tabular">{patient.opNumber}</span>
                         <div className="appointment-patient-info">

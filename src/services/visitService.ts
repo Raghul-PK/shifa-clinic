@@ -106,6 +106,11 @@ export async function getTodayAppointments(
         (!doctorFilter || v.doctorName === doctorFilter)
     )
     .sort((a, b) => {
+      // Keep active (waiting / vitals_done) patients above completed ones
+      const aDone = a.status === 'completed' ? 1 : 0;
+      const bDone = b.status === 'completed' ? 1 : 0;
+      if (aDone !== bDone) return aDone - bDone;
+
       if (a.appointmentTime && b.appointmentTime) {
         return a.appointmentTime.localeCompare(b.appointmentTime);
       }

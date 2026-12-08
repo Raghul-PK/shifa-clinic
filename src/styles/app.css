@@ -710,6 +710,15 @@ textarea {
   background: #fafcfd;
 }
 
+.appointment-row-completed {
+  background: #f8fbfb;
+  opacity: 0.72;
+}
+
+.appointment-row-completed:hover {
+  opacity: 1;
+}
+
 .patient-name-btn {
   background: none;
   border: none;
@@ -1193,8 +1202,53 @@ textarea {
 .history-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 1rem 1.15rem;
   background: #fafcfd;
+  overflow: hidden;
+}
+
+.history-toggle-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.05rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.history-toggle-btn:hover {
+  background: var(--teal-50);
+}
+
+.history-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.history-toggle-right {
+  flex-shrink: 0;
+}
+
+.history-preview-text {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 380px;
+}
+
+.history-expanded-content {
+  padding: 0.85rem 1.15rem 1.05rem;
+  border-top: 1px solid var(--border);
+  background: #ffffff;
 }
 
 .history-meta {

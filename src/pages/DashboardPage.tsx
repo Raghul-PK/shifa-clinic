@@ -11,7 +11,6 @@ import {
   Phone,
   Plus,
   Search,
-  UserPlus,
   Users,
   X,
 } from 'lucide-react';
@@ -275,14 +274,6 @@ export function DashboardPage({
         </div>
 
         <div className="header-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setShowRegisterModal(true)}
-          >
-            <UserPlus size={17} />
-            <span>Register New Patient</span>
-          </button>
           <button
             type="button"
             className="btn btn-primary"

@@ -2109,7 +2109,11 @@ select:disabled {
   }
 
   .appointment-main {
-    align-items: flex-start;
+    align-items: center;
+  }
+
+  .patient-sub-meta {
+    display: none;
   }
 
   .appointment-right {
@@ -2151,8 +2155,9 @@ select:disabled {
   .visit-tab {
     flex-shrink: 0;
     white-space: nowrap;
-    padding: 0.65rem 0.85rem;
-    font-size: 0.86rem;
+    padding: 0.58rem 0.7rem;
+    font-size: 0.82rem;
+    gap: 0.35rem;
   }
 
   /* Single-column forms */

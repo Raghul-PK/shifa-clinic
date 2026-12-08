@@ -38,12 +38,13 @@ Hospital_Management_Software/
     ├── utils/
     │   └── sharePrescription.ts     # Formats patient-only handout text + WhatsApp/Email URLs
     ├── components/
-    │   ├── Header.tsx               # Top clinic bar with nav pills, user info & Sign Out
-    │   ├── VitalsTab.tsx            # BP, Pulse, Temp, SpO2, Allergies form
-    │   ├── ClinicalNotesTab.tsx     # Complaints, Diagnosis picker/adder, Plan
-    │   ├── PrescriptionTab.tsx      # Drug autocomplete table, Repeat Rx, Review Date, Share
-    │   ├── PrescriptionPrint.tsx    # Clean print-only / preview handout (Rx + Review only)
-    │   ├── PreviousVisitsSection.tsx# Previous visits timeline shown beneath all visit tabs
+    │   ├── ShifaLogo.tsx            # Official Shifa Clinic SVG emblem (ribbons + red cross)
+    │   ├── Header.tsx               # Top clinic bar with logo, nav pills, user info & Sign Out
+    │   ├── VitalsTab.tsx            # BP, Pulse, Temp, SpO2, Weight, Height, auto-BMI, Allergies
+    │   ├── ClinicalNotesTab.tsx     # Comorbidities, Complaints, Exam, Outside Labs, Diagnosis, Plan
+    │   ├── PrescriptionTab.tsx      # 7-column Rx table (Brand/Generic/Dose/Freq/Dur/Qty/Remarks) + optional notes toggle
+    │   ├── PrescriptionPrint.tsx    # Official Shifa Clinic Karicode letterhead printout (Brand + (Generic), optional clinical summary)
+    │   ├── PreviousVisitsSection.tsx# Collapsible previous visits timeline shown beneath all visit tabs
     │   └── ReportsFolder.tsx        # MRI/Scan/Lab folder, upload form, Image/PDF viewer modal
     ├── pages/
     │   ├── LoginPage.tsx            # Username & password login screen

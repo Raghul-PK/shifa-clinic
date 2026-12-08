@@ -173,6 +173,11 @@ textarea {
   place-items: center;
 }
 
+.brand-emblem-light {
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(1, 56, 62, 0.25);
+}
+
 .brand-text {
   display: flex;
   flex-direction: column;
@@ -352,17 +357,22 @@ textarea {
 
 .login-card {
   width: 100%;
-  max-width: 410px;
+  max-width: 430px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 2rem;
+  padding: 0;
+  overflow: hidden;
   box-shadow: var(--shadow-md);
+}
+
+.login-card-body {
+  padding: 1.35rem 1.85rem 1.85rem;
 }
 
 .login-brand {
   text-align: center;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.25rem;
 }
 
 .login-emblem {
@@ -377,10 +387,29 @@ textarea {
   box-shadow: 0 6px 16px rgba(2, 110, 120, 0.25);
 }
 
+.login-emblem-light {
+  width: 68px;
+  height: 60px;
+  background: #ffffff;
+  border: 1.5px solid #dce6e8;
+  box-shadow: 0 6px 18px rgba(15, 41, 51, 0.08);
+}
+
 .login-brand h1 {
   font-size: 1.45rem;
   letter-spacing: 0.04em;
   color: var(--teal-700);
+}
+
+.login-banner-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-bottom: 1px solid var(--border);
+}
+
+.login-portal-subtitle {
+  font-weight: 500;
 }
 
 .login-form {
@@ -805,6 +834,11 @@ textarea {
   color: var(--green-700);
 }
 
+.badge-red {
+  background: var(--red-100);
+  color: var(--red-700);
+}
+
 .badge-review {
   background: #ede9fe;
   color: #6d28d9;
@@ -1012,6 +1046,27 @@ textarea {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+}
+
+.vitals-bmi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.bmi-card {
+  background: var(--teal-50);
+  border-color: #c5e5e8;
+}
+
+.bmi-header-row {
+  justify-content: space-between;
+}
+
+.bmi-card input[readonly] {
+  background: #ffffff;
+  color: var(--teal-700);
 }
 
 .vital-card {
@@ -1343,9 +1398,42 @@ textarea {
   vertical-align: top;
 }
 
-.rx-table input {
-  padding: 0.48rem 0.6rem;
-  font-size: 0.88rem;
+.rx-table input,
+.rx-table select {
+  padding: 0.45rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.split-input {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.split-val {
+  flex: 1;
+  min-width: 46px;
+}
+
+.split-unit {
+  width: 68px;
+  flex-shrink: 0;
+  padding-left: 0.3rem !important;
+  padding-right: 0.2rem !important;
+}
+
+.drug-suggestion-item {
+  flex-direction: column;
+  align-items: flex-start !important;
+  gap: 0.1rem !important;
+}
+
+.print-options-bar {
+  margin-top: 1rem;
+  padding: 0.75rem 0.95rem;
+  background: #f6fafb;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
 }
 
 .drug-dropdown {
@@ -1457,6 +1545,12 @@ textarea {
   background: #fafcfd;
 }
 
+.preview-modal-footer {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 /* ---------------- Printable Prescription Sheet (Preview + Print) ---------------- */
 
 .print-only {
@@ -1466,9 +1560,136 @@ textarea {
 .rx-sheet {
   background: #ffffff;
   color: #111827;
-  padding: 1.25rem;
+  padding: 1.4rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+}
+
+/* Official Shifa Clinic Letterhead (matches physical prescription pad) */
+.rx-letterhead-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.1rem;
+  border: 1.5px solid #a9675d;
+  border-radius: 10px;
+  padding: 0.85rem 1.2rem;
+  margin-bottom: 1.15rem;
+  background: #ffffff;
+}
+
+.rx-lh-left {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.rx-logo-svg {
+  flex-shrink: 0;
+}
+
+.rx-lh-clinic-name {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #a84237;
+  line-height: 1.1;
+}
+
+.rx-lh-clinic-addr {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #2c6f96;
+  margin-top: 0.2rem;
+}
+
+.rx-lh-divider {
+  width: 1px;
+  align-self: stretch;
+  background: #9ca3af;
+}
+
+.rx-lh-right {
+  flex: 1;
+  min-width: 0;
+}
+
+.rx-lh-doctor-line {
+  line-height: 1.25;
+}
+
+.rx-lh-doctor-name {
+  font-size: 1.05rem;
+  color: #a84237;
+  letter-spacing: 0.03em;
+}
+
+.rx-lh-doctor-qual {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #2c6f96;
+}
+
+.rx-lh-doctor-role {
+  font-size: 0.82rem;
+  color: #374151;
+  margin-top: 0.15rem;
+}
+
+.rx-pad-meta-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.45rem 0.2rem 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 0.9rem;
+  font-size: 0.92rem;
+}
+
+.rx-pad-label {
+  color: #374151;
+  font-weight: 600;
+}
+
+.rx-pad-sub {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.rx-clinical-summary {
+  background: #f9fbfc;
+  border: 1px solid #d7e3e6;
+  border-radius: 6px;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.95rem;
+  font-size: 0.84rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.rx-clinical-heading {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--teal-700);
+  margin-bottom: 0.15rem;
+}
+
+.rx-clinical-row {
+  line-height: 1.4;
+}
+
+.rx-generic-sub {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: #4b5563;
+  margin-top: 0.1rem;
 }
 
 .rx-sheet-header {
@@ -1578,6 +1799,19 @@ textarea {
 .rx-sign-line {
   border-top: 1px solid #4b5563;
   margin-bottom: 0.35rem;
+}
+
+.rx-clinic-bottom-bar {
+  margin-top: 1.4rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #d1dce0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: #374151;
 }
 
 /* ---------------- Appointments Segment Tabs, Patients Table & Picker ---------------- */
@@ -2162,11 +2396,22 @@ select:disabled {
 
   /* Single-column forms */
   .vitals-grid,
+  .vitals-bmi-grid,
   .followup-grid,
   .form-row-2,
   .rx-patient-strip,
   .rx-followup-box {
     grid-template-columns: 1fr;
+  }
+
+  .rx-letterhead-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rx-lh-divider {
+    width: 100%;
+    height: 1px;
   }
 
   .form-actions {
@@ -2251,8 +2496,8 @@ select:disabled {
 }
 
 @media (max-width: 480px) {
-  .login-card {
-    padding: 1.5rem 1.25rem;
+  .login-card-body {
+    padding: 1.15rem 1.25rem 1.5rem;
   }
 
   .card-header .header-actions {

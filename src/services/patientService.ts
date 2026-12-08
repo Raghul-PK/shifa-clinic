@@ -14,14 +14,26 @@ export interface CreatePatientInput {
 
 export async function listPatients(): Promise<Patient[]> {
   const stored = readStore<Patient[]>(PATIENTS_KEY, () => SEED_PATIENTS);
-  const existingIds = new Set(stored.map((p) => p.id));
+  const seedById = new Map(SEED_PATIENTS.map((p) => [p.id, p]));
+  let changed = false;
+
+  const synced = stored.map((p) => {
+    const seed = seedById.get(p.id);
+    if (seed && p.phone !== seed.phone) {
+      changed = true;
+      return { ...p, phone: seed.phone };
+    }
+    return p;
+  });
+
+  const existingIds = new Set(synced.map((p) => p.id));
   const missing = SEED_PATIENTS.filter((p) => !existingIds.has(p.id));
-  if (missing.length > 0) {
-    const merged = [...stored, ...missing];
+  if (missing.length > 0 || changed) {
+    const merged = [...synced, ...missing];
     writeStore<Patient[]>(PATIENTS_KEY, merged);
     return merged;
   }
-  return stored;
+  return synced;
 }
 
 export async function getPatientById(id: string): Promise<Patient | null> {

@@ -124,12 +124,31 @@ export function ClinicalNotesTab({
         </div>
 
         <div className="form-stack">
-          {/* Complaints */}
+          {/* Comorbidities (before Chief Complaints) */}
+          <div className="form-field">
+            <label htmlFor="notes-comorbidities">Comorbidities</label>
+            <textarea
+              id="notes-comorbidities"
+              rows={2}
+              disabled={readOnly}
+              placeholder={
+                readOnly
+                  ? 'No comorbidities recorded.'
+                  : 'e.g. Type 2 DM, Hypertension, Hypothyroidism, Bronchial Asthma, CAD...'
+              }
+              value={notes.comorbidities ?? ''}
+              onChange={(e) =>
+                setNotes({ ...notes, comorbidities: e.target.value })
+              }
+            />
+          </div>
+
+          {/* Chief Complaints */}
           <div className="form-field">
             <label htmlFor="notes-complaints">Chief Complaints &amp; History</label>
             <textarea
               id="notes-complaints"
-              rows={4}
+              rows={3}
               disabled={readOnly}
               placeholder={
                 readOnly
@@ -138,6 +157,49 @@ export function ClinicalNotesTab({
               }
               value={notes.complaints}
               onChange={(e) => setNotes({ ...notes, complaints: e.target.value })}
+            />
+          </div>
+
+          {/* Examination Findings (below Chief Complaints) */}
+          <div className="form-field">
+            <label htmlFor="notes-exam">Examination Findings</label>
+            <textarea
+              id="notes-exam"
+              rows={3}
+              disabled={readOnly}
+              placeholder={
+                readOnly
+                  ? 'No examination findings recorded.'
+                  : 'General & systemic examination findings (CVS, RS, P/A, CNS, local exam)...'
+              }
+              value={notes.examinationFindings ?? ''}
+              onChange={(e) =>
+                setNotes({ ...notes, examinationFindings: e.target.value })
+              }
+            />
+          </div>
+
+          {/* Investigations (Done Outside) */}
+          <div className="form-field">
+            <label htmlFor="notes-outside-inv">
+              Investigations
+              <span className="label-hint">
+                Document investigations done outside
+              </span>
+            </label>
+            <textarea
+              id="notes-outside-inv"
+              rows={2}
+              disabled={readOnly}
+              placeholder={
+                readOnly
+                  ? 'No outside investigations documented.'
+                  : 'e.g. CBC, HbA1c, Lipid Profile, ECG, X-Ray, USG results brought by patient...'
+              }
+              value={notes.outsideInvestigations ?? ''}
+              onChange={(e) =>
+                setNotes({ ...notes, outsideInvestigations: e.target.value })
+              }
             />
           </div>
 

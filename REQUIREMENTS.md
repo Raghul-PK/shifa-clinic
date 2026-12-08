@@ -50,38 +50,37 @@
 ### 3.3 Vitals Page (Tab 1 of Patient Visit)
 - Opened by default when clicking a patient from Today's Appointments.
 - Fields:
-  - **BP** (e.g., `120/80`)
-  - **Pulse** (bpm)
-  - **Temperature** (°F)
-  - **SpO2** (%)
-  - **Allergies** (prominently surfaced if present)
+  - **BP** (`mmHg`), **Pulse** (`bpm`), **Temperature** (`°F`), **SpO2** (`%`)
+  - **Weight** (`kg`), **Height** (`cm`), and **Auto-calculated BMI** (`kg/m²` with clinical category badge: Underweight / Normal / Overweight / Obese)
+  - **Allergies** (prominently surfaced in the patient banner if present)
 
 ### 3.4 Clinical Notes Page (Tab 2 of Patient Visit)
-- **Complaints:** Free-text area to record patient complaints.
-- **Diagnosis:**
-  - Clicking/focusing displays previously saved diagnoses from the clinic's shared diagnosis list.
-  - Doctors can select existing diagnoses or type a new diagnosis and save it to the shared list for future reuse.
-  - Supports multiple diagnoses per visit.
-- **Plan:** Free-text space for the treatment/management plan.
-- **Previous Visits History:** Scrolling down on the Clinical Notes page displays previous visits in reverse chronological order (visit date, doctor, vitals summary, complaints, diagnoses, plan, and prescribed drugs).
+- Ordered sections:
+  1. **Comorbidities** (before Chief Complaints)
+  2. **Chief Complaints & History**
+  3. **Examination Findings** (below Chief Complaints)
+  4. **Investigations (Done Outside)** — separate field to document lab/scan investigations done outside
+  5. **Diagnosis** — click to pick saved diagnoses or type a new diagnosis and save it to the shared list (multi-select)
+  6. **Treatment Plan**
+- **Previous Visits History:** Collapsible timeline displayed beneath all visit tabs (Vitals, Clinical Notes, Prescription, Reports & Scans) and also viewable from the Patients directory.
 
 ### 3.5 Prescription Page (Tab 3 of Patient Visit)
 - **Repeat Previous Prescription:** One-click button to copy medications from the patient's most recent previous visit into the current prescription.
-- **Prescription Table Columns:**
-  1. **Drug Name** — Autocomplete triggers after typing **2 or more letters**, showing matching common drug names to click and select. Custom drug names can also be entered and saved to the shared drug catalog.
-  2. **Dosage** (e.g., `1-0-1`, `1-0-0`, `0-0-1`, `1-1-1`, `SOS`)
-  3. **Days**
-  4. **Quantity**
-  5. **Remarks** (e.g., `After food`, `Before food`)
+- **Prescription Table Columns (7 columns):**
+  1. **Brand Name** — Autocomplete triggers after typing **2+ letters** from the shared drug catalog (auto-fills Generic Name & default Dose when matched).
+  2. **Generic Name** — Printed in brackets underneath the Brand Name on the final printout (`Brand Name` / `(Generic Name)`).
+  3. **Dose** — Value + Unit (`mg`, `ml`, `mcg`, `drops`).
+  4. **Frequency** — `OD`, `BD`, `TID`, `Q4H`, `Q6H`, `Q8H`, `1-0-0`, `1-0-1`, `0-1-0`, `1-1-1`, `1-1-0`, `SOS`, `1-1-1-1`, `½-0-0`, `½-½-0`, `½-0-½`, `1D/wk`, `2D/wk`, `3D/wk`, `Alt.day`, `1D/month`.
+  5. **Duration** — Number + Unit (`week`, `days`, `month`).
+  6. **Quantity** — Auto-estimated from Frequency × Duration, editable.
+  7. **Remarks** (e.g., `After food`, `Before food`).
 - **Follow-up Section (below table):**
-  - **Review Date:** Interactive calendar date picker.
+  - **Review Date:** Interactive calendar date picker (auto-surfaces patient under Scheduled Reviews on the Appointments page).
   - **Investigations to do at review:** Text area for lab tests / scans to bring at next visit.
-- **Patient Handout & Sharing Rules:**
-  - **Privacy Scope:** ONLY the **Prescription**, **Review Date**, and **Investigations at Review** (plus clinic header, date, and patient basic details) are shared with the patient. Vitals and Clinical Notes are **never** included.
-  - **Output Options:**
-    - **Printout / PDF:** Clean print-ready prescription sheet (`window.print()` with dedicated `@media print` stylesheet).
-    - **WhatsApp:** Opens WhatsApp (`wa.me`) pre-filled with the patient's phone number and formatted prescription text.
-    - **Email:** Opens default email client (`mailto:`) pre-filled with the formatted prescription text.
+- **Official Shifa Clinic Printout & Sharing Rules:**
+  - Uses the official **Shifa Clinic (`KARICODE, KOLLAM - 5`)** letterhead format and logo (two wavy steel-blue ribbons framing a terracotta-red medical cross) with doctor name, qualification, and role.
+  - **Default Privacy Scope:** ONLY the **Prescription** (Brand Name with `(Generic Name)` underneath), **Review Date**, and **Investigations at Review** are printed/shared.
+  - **Optional Clinical Notes Toggle:** Off by default; if the patient requests full details, the doctor can check **"Include Clinical Notes & Vitals in Printout / Handout"** to include the clinical summary in Preview, Print, WhatsApp, and Email.
 
 ### 3.6 Reports & Scans Folder + Viewer
 - Available as a **Reports & Scans** tab inside each patient visit AND directly from the **Patients DB** row (**Reports** button).
@@ -104,3 +103,4 @@
 ### Change Log
 - **2026-12-08:** Initial requirements documented from Shifa Clinic specifications. Decided to build the complete web app with a local swappable service layer first, deferring cloud DB and auth integration to Phase 2.
 - **2026-12-08:** Scoped strictly to clinic staff (doctors & sister) for a single clinic (SHIFA CLINIC) — no patient portal or hospital selection. Adopted a clean clinical teal visual design inspired by Apollo and modern EMR apps.
+- **2026-12-08:** Added Weight/Height/auto-BMI to Vitals; added Comorbidities, Examination Findings, and outside Investigations to Clinical Notes; upgraded Prescription table to 7 columns (Brand, Generic, Dose + unit, Frequency presets, Duration + unit, Qty, Remarks); added official Shifa Clinic Karicode logo & letterhead printout with `(Generic Name)` under Brand Name and optional "Include Clinical Notes" toggle.

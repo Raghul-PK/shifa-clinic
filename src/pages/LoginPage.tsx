@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Lock, Stethoscope, User as UserIcon } from 'lucide-react';
+import { Lock, User as UserIcon } from 'lucide-react';
+import shifaBannerImg from '../assets/shifa-banner.jpg';
 import { login } from '../services/authService';
 import type { User } from '../types/clinic';
 
@@ -38,89 +39,95 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   return (
     <main className="login-shell">
       <div className="login-card">
-        <div className="login-brand">
-          <div className="login-emblem">
-            <Stethoscope size={28} strokeWidth={2.2} />
-          </div>
-          <h1>SHIFA CLINIC</h1>
-          <p className="muted">Clinic Staff &amp; Doctor Portal</p>
-        </div>
+        <img
+          src={shifaBannerImg}
+          alt="SHIFA CLINIC — 40 Years of Service — Near Ziyarathumoodu Jumma Masjid, Karicode"
+          className="login-banner-img"
+        />
 
-        <form className="login-form" onSubmit={handleSubmit}>
-          <div className="form-field">
-            <label htmlFor="login-username">Username</label>
-            <div className="input-icon-wrap">
-              <UserIcon size={16} className="field-icon" />
-              <input
-                id="login-username"
-                type="text"
-                autoComplete="username"
-                placeholder="Enter username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-              />
+        <div className="login-card-body">
+          <div className="login-brand">
+            <p className="muted login-portal-subtitle">
+              Clinic Staff &amp; Doctor Portal
+            </p>
+          </div>
+
+          <form className="login-form" onSubmit={handleSubmit}>
+            <div className="form-field">
+              <label htmlFor="login-username">Username</label>
+              <div className="input-icon-wrap">
+                <UserIcon size={16} className="field-icon" />
+                <input
+                  id="login-username"
+                  type="text"
+                  autoComplete="username"
+                  placeholder="Enter username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="form-field">
-            <label htmlFor="login-password">Password</label>
-            <div className="input-icon-wrap">
-              <Lock size={16} className="field-icon" />
-              <input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Enter password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+            <div className="form-field">
+              <label htmlFor="login-password">Password</label>
+              <div className="input-icon-wrap">
+                <Lock size={16} className="field-icon" />
+                <input
+                  id="login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          {error && <div className="error-banner">{error}</div>}
+            {error && <div className="error-banner">{error}</div>}
 
-          <button
-            type="submit"
-            className="btn btn-primary btn-full"
-            disabled={loading}
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
+            <button
+              type="submit"
+              className="btn btn-primary btn-full"
+              disabled={loading}
+            >
+              {loading ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
 
-        <div className="demo-accounts">
-          <span className="demo-label">Local Test Accounts (password: 123)</span>
-          <div className="demo-pills">
-            <button
-              type="button"
-              className="demo-pill"
-              onClick={() => quickFill('akka')}
-            >
-              Dr. Akka
-            </button>
-            <button
-              type="button"
-              className="demo-pill"
-              onClick={() => quickFill('anna')}
-            >
-              Dr. Anna
-            </button>
-            <button
-              type="button"
-              className="demo-pill"
-              onClick={() => quickFill('annaka')}
-            >
-              Dr. Annaka
-            </button>
-            <button
-              type="button"
-              className="demo-pill"
-              onClick={() => quickFill('frontdesk')}
-            >
-              Front Desk
-            </button>
+          <div className="demo-accounts">
+            <span className="demo-label">Local Test Accounts (password: 123)</span>
+            <div className="demo-pills">
+              <button
+                type="button"
+                className="demo-pill"
+                onClick={() => quickFill('akka')}
+              >
+                Dr. Akka
+              </button>
+              <button
+                type="button"
+                className="demo-pill"
+                onClick={() => quickFill('anna')}
+              >
+                Dr. Anna
+              </button>
+              <button
+                type="button"
+                className="demo-pill"
+                onClick={() => quickFill('annaka')}
+              >
+                Dr. Annaka
+              </button>
+              <button
+                type="button"
+                className="demo-pill"
+                onClick={() => quickFill('frontdesk')}
+              >
+                Front Desk
+              </button>
+            </div>
           </div>
         </div>
       </div>

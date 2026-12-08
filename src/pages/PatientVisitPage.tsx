@@ -15,11 +15,12 @@ import { PrescriptionTab } from '../components/PrescriptionTab';
 import { PreviousVisitsSection } from '../components/PreviousVisitsSection';
 import { ReportsFolder } from '../components/ReportsFolder';
 import { VitalsTab } from '../components/VitalsTab';
+import { listDoctors } from '../services/authService';
 import {
   addDiagnosisToCatalog,
   addDrugToCatalog,
   listDiagnoses,
-  listDrugs,
+  listDrugCatalog,
 } from '../services/catalogService';
 import { getPatientById } from '../services/patientService';
 import { listPatientReports } from '../services/reportService';
@@ -32,6 +33,7 @@ import {
 } from '../services/visitService';
 import type {
   ClinicalNotes,
+  DrugCatalogEntry,
   Patient,
   Prescription,
   User,
@@ -57,7 +59,8 @@ export function PatientVisitPage({
   const [patient, setPatient] = useState<Patient | null>(null);
   const [previousVisits, setPreviousVisits] = useState<Visit[]>([]);
   const [diagnosesCatalog, setDiagnosesCatalog] = useState<string[]>([]);
-  const [drugCatalog, setDrugCatalog] = useState<string[]>([]);
+  const [drugCatalog, setDrugCatalog] = useState<DrugCatalogEntry[]>([]);
+  const [doctors, setDoctors] = useState<User[]>([]);
   const [reportsCount, setReportsCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -69,12 +72,13 @@ export function PatientVisitPage({
       try {
         const v = await getVisitById(visitId);
         if (!v || !active) return;
-        const [p, prev, diags, drugs, reps] = await Promise.all([
+        const [p, prev, diags, drugs, reps, docList] = await Promise.all([
           getPatientById(v.patientId),
           getPreviousVisits(v.patientId, v.id),
           listDiagnoses(),
-          listDrugs(),
+          listDrugCatalog(),
           listPatientReports(v.patientId),
+          listDoctors(),
         ]);
         if (!active) return;
         setVisit(v);
@@ -83,6 +87,7 @@ export function PatientVisitPage({
         setDiagnosesCatalog(diags);
         setDrugCatalog(drugs);
         setReportsCount(reps.length);
+        setDoctors(docList);
       } finally {
         if (active) setLoading(false);
       }
@@ -120,8 +125,18 @@ export function PatientVisitPage({
     setDiagnosesCatalog(next);
   }
 
-  async function handleAddDrug(drug: string) {
-    const next = await addDrugToCatalog(drug);
+  async function handleAddDrug(
+    brandName: string,
+    genericName?: string,
+    defaultDoseValue?: string,
+    defaultDoseUnit?: string
+  ) {
+    const next = await addDrugToCatalog(
+      brandName,
+      genericName,
+      defaultDoseValue,
+      defaultDoseUnit
+    );
     setDrugCatalog(next);
   }
 
@@ -169,6 +184,7 @@ export function PatientVisitPage({
     null;
 
   const isClinicalReadOnly = currentUser.role === 'frontdesk';
+  const assignedDoctor = doctors.find((d) => d.displayName === visit.doctorName);
 
   return (
     <main className="page-container">
@@ -302,6 +318,8 @@ export function PatientVisitPage({
           visit={visit}
           previousPrescription={latestPreviousRx}
           drugCatalog={drugCatalog}
+          doctorQualification={assignedDoctor?.qualification}
+          doctorSpecialization={assignedDoctor?.specialization}
           readOnly={isClinicalReadOnly}
           onAddDrugToCatalog={handleAddDrug}
           onSave={handleSavePrescription}

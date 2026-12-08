@@ -1,4 +1,4 @@
-import type { Patient, User, Visit } from '../types/clinic';
+import type { DrugCatalogEntry, Patient, User, Visit } from '../types/clinic';
 
 export function getTodayDateStr(): string {
   const now = new Date();
@@ -28,7 +28,8 @@ export const SEED_USERS: User[] = [
     password: '123',
     displayName: 'Dr. Akka',
     role: 'doctor',
-    specialization: 'General Medicine',
+    specialization: 'Physician',
+    qualification: 'MBBS, DNB (General Medicine)',
   },
   {
     id: 'usr-anna',
@@ -36,7 +37,8 @@ export const SEED_USERS: User[] = [
     password: '123',
     displayName: 'Dr. Anna',
     role: 'doctor',
-    specialization: 'General Physician',
+    specialization: 'Physician',
+    qualification: 'MBBS, MD (General Medicine)',
   },
   {
     id: 'usr-annaka',
@@ -44,7 +46,8 @@ export const SEED_USERS: User[] = [
     password: '123',
     displayName: 'Dr. Annaka',
     role: 'doctor',
-    specialization: 'Family Medicine',
+    specialization: 'Family Physician',
+    qualification: 'MBBS',
   },
   {
     id: 'usr-frontdesk',
@@ -72,34 +75,36 @@ export const SEED_DIAGNOSES: string[] = [
   'Lower Back Pain',
 ];
 
-export const SEED_DRUGS: string[] = [
-  'Tab. Paracetamol 650mg',
-  'Tab. Dolo 650',
-  'Tab. Amoxicillin 500mg',
-  'Tab. Augmentin 625mg',
-  'Tab. Azithromycin 500mg',
-  'Tab. Cetirizine 10mg',
-  'Tab. Montair LC',
-  'Tab. Pantoprazole 40mg',
-  'Cap. Pan-D',
-  'Tab. Metformin 500mg',
-  'Tab. Amlodipine 5mg',
-  'Tab. Telmisartan 40mg',
-  'Tab. Atorvastatin 10mg',
-  'Tab. Ibuprofen 400mg',
-  'Tab. Aceclofenac + Paracetamol',
-  'Tab. Ondansetron 4mg',
-  'Tab. Ciprofloxacin 500mg',
-  'Tab. Cefixime 200mg',
-  'Tab. Multivitamin (Becosules)',
-  'Tab. Vitamin D3 60000 IU',
-  'Tab. Calcium + Vitamin D3',
-  'Tab. Iron + Folic Acid',
-  'Syp. Ambroxol + Guaifenesin',
-  'Syp. Dextromethorphan',
-  'ORS Powder',
-  'Inhaler Salbutamol',
+export const SEED_DRUG_CATALOG: DrugCatalogEntry[] = [
+  { brandName: 'Tab. Dolo 650', genericName: 'Paracetamol', defaultDoseValue: '650', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Calpol', genericName: 'Paracetamol', defaultDoseValue: '500', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Augmentin 625', genericName: 'Amoxicillin + Clavulanic Acid', defaultDoseValue: '625', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Mox 500', genericName: 'Amoxicillin', defaultDoseValue: '500', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Azithral 500', genericName: 'Azithromycin', defaultDoseValue: '500', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Cetzine', genericName: 'Cetirizine', defaultDoseValue: '10', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Montair LC', genericName: 'Montelukast + Levocetirizine', defaultDoseValue: '10', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Pan 40', genericName: 'Pantoprazole', defaultDoseValue: '40', defaultDoseUnit: 'mg' },
+  { brandName: 'Cap. Pan-D', genericName: 'Pantoprazole + Domperidone', defaultDoseValue: '40', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Glycomet 500', genericName: 'Metformin', defaultDoseValue: '500', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Amlong 5', genericName: 'Amlodipine', defaultDoseValue: '5', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Telma 40', genericName: 'Telmisartan', defaultDoseValue: '40', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Atorva 10', genericName: 'Atorvastatin', defaultDoseValue: '10', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Brufen 400', genericName: 'Ibuprofen', defaultDoseValue: '400', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Zerodol-P', genericName: 'Aceclofenac + Paracetamol', defaultDoseValue: '100', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Emeset 4', genericName: 'Ondansetron', defaultDoseValue: '4', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Ciplox 500', genericName: 'Ciprofloxacin', defaultDoseValue: '500', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Taxim-O 200', genericName: 'Cefixime', defaultDoseValue: '200', defaultDoseUnit: 'mg' },
+  { brandName: 'Cap. Becosules', genericName: 'B-Complex + Vitamin C', defaultDoseValue: '1', defaultDoseUnit: 'cap' },
+  { brandName: 'Cap. Uprise-D3', genericName: 'Cholecalciferol (Vitamin D3)', defaultDoseValue: '60000', defaultDoseUnit: 'IU' },
+  { brandName: 'Tab. Shelcal 500', genericName: 'Calcium + Vitamin D3', defaultDoseValue: '500', defaultDoseUnit: 'mg' },
+  { brandName: 'Tab. Orofer XT', genericName: 'Ferrous Ascorbate + Folic Acid', defaultDoseValue: '100', defaultDoseUnit: 'mg' },
+  { brandName: 'Syp. Ascoril LS', genericName: 'Levosalbutamol + Ambroxol + Guaifenesin', defaultDoseValue: '5', defaultDoseUnit: 'ml' },
+  { brandName: 'Syp. Alex', genericName: 'Phenylephrine + Chlorpheniramine + Dextromethorphan', defaultDoseValue: '5', defaultDoseUnit: 'ml' },
+  { brandName: 'Electral Powder', genericName: 'Oral Rehydration Salts (ORS)', defaultDoseValue: '1', defaultDoseUnit: 'sachet' },
+  { brandName: 'Asthalin Inhaler', genericName: 'Salbutamol', defaultDoseValue: '100', defaultDoseUnit: 'mcg' },
 ];
+
+export const SEED_DRUGS: string[] = SEED_DRUG_CATALOG.map((d) => d.brandName);
 
 export const SEED_PATIENTS: Patient[] = [
   {
@@ -109,7 +114,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 54,
     sex: 'Female',
     address: '14 Gandhi Nagar, Anna Salai',
-    phone: '9840123456',
+    phone: '8248649294',
     createdAt: getPastDateStr(45),
   },
   {
@@ -119,7 +124,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 32,
     sex: 'Male',
     address: '22 Lake View Road, Adyar',
-    phone: '9840654321',
+    phone: '8248649294',
     createdAt: getPastDateStr(38),
   },
   {
@@ -129,7 +134,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 41,
     sex: 'Female',
     address: '8 Mosque Street, Triplicane',
-    phone: '9840987654',
+    phone: '8248649294',
     createdAt: getPastDateStr(32),
   },
   {
@@ -139,7 +144,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 61,
     sex: 'Male',
     address: '45 Bharathi Street, Velachery',
-    phone: '9841223344',
+    phone: '8248649294',
     createdAt: getPastDateStr(29),
   },
   {
@@ -149,7 +154,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 27,
     sex: 'Female',
     address: '12 Temple Avenue, Mylapore',
-    phone: '9841556677',
+    phone: '8248649294',
     createdAt: getPastDateStr(24),
   },
   {
@@ -159,7 +164,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 49,
     sex: 'Male',
     address: '19 Peters Road, Royapettah',
-    phone: '9841778899',
+    phone: '8248649294',
     createdAt: getPastDateStr(19),
   },
   {
@@ -169,7 +174,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 68,
     sex: 'Female',
     address: '7 West Masi Street, T. Nagar',
-    phone: '9841990011',
+    phone: '8248649294',
     createdAt: getPastDateStr(15),
   },
   {
@@ -179,7 +184,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 23,
     sex: 'Male',
     address: '31 Anna Main Road, KK Nagar',
-    phone: '9842112233',
+    phone: '8248649294',
     createdAt: getPastDateStr(12),
   },
   {
@@ -189,7 +194,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 36,
     sex: 'Female',
     address: '5 Greams Lane, Thousand Lights',
-    phone: '9842334455',
+    phone: '8248649294',
     createdAt: getPastDateStr(8),
   },
   {
@@ -199,7 +204,7 @@ export const SEED_PATIENTS: Patient[] = [
     age: 58,
     sex: 'Female',
     address: '104 2nd Avenue, Anna Nagar',
-    phone: '9842556677',
+    phone: '8248649294',
     createdAt: getPastDateStr(4),
   },
 ];
@@ -226,10 +231,16 @@ export function createSeedVisits(): Visit[] {
         pulse: '78',
         temperature: '98.4',
         spo2: '98',
+        weight: '66',
+        height: '158',
+        bmi: '26.4',
         allergies: 'Sulfa drugs',
       },
       clinicalNotes: {
+        comorbidities: 'Type 2 Diabetes Mellitus (6 yrs), Essential Hypertension (4 yrs)',
         complaints: 'Mild headache in the morning, occasional giddiness for 4 days.',
+        examinationFindings: 'Conscious, oriented. CVS: S1 S2 normal. RS: B/L NVBS clear. No pedal edema.',
+        outsideInvestigations: 'FBS: 132 mg/dL, PPBS: 178 mg/dL (done at outside lab 1 week ago)',
         diagnoses: ['Essential Hypertension', 'Type 2 Diabetes Mellitus'],
         plan: 'Continue regular antihypertensive & diabetic medications. Low-salt diet, 30 min daily walk. Review after 1 month with FBS/PPBS.',
       },
@@ -237,25 +248,37 @@ export function createSeedVisits(): Visit[] {
         items: [
           {
             id: 'rx-1',
-            drugName: 'Tab. Amlodipine 5mg',
+            drugName: 'Tab. Amlong 5',
+            genericName: 'Amlodipine',
+            doseValue: '5',
+            doseUnit: 'mg',
             dosage: '1-0-0',
-            days: '30',
+            days: '1',
+            durationUnit: 'month',
             quantity: '30',
             remarks: 'After breakfast',
           },
           {
             id: 'rx-2',
-            drugName: 'Tab. Metformin 500mg',
+            drugName: 'Tab. Glycomet 500',
+            genericName: 'Metformin',
+            doseValue: '500',
+            doseUnit: 'mg',
             dosage: '1-0-1',
-            days: '30',
+            days: '1',
+            durationUnit: 'month',
             quantity: '60',
             remarks: 'After food',
           },
           {
             id: 'rx-3',
-            drugName: 'Tab. Atorvastatin 10mg',
+            drugName: 'Tab. Atorva 10',
+            genericName: 'Atorvastatin',
+            doseValue: '10',
+            doseUnit: 'mg',
             dosage: '0-0-1',
-            days: '30',
+            days: '1',
+            durationUnit: 'month',
             quantity: '30',
             remarks: 'At bedtime',
           },

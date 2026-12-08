@@ -5,7 +5,9 @@ import {
   ArrowRight,
   CheckCircle2,
   HeartPulse,
+  Ruler,
   Save,
+  Scale,
   Thermometer,
   Wind,
 } from 'lucide-react';
@@ -17,6 +19,26 @@ interface VitalsTabProps {
   onNextTab: () => void;
 }
 
+function computeBmi(weightKg?: string, heightCm?: string): string {
+  const w = parseFloat(weightKg ?? '');
+  const h = parseFloat(heightCm ?? '');
+  if (Number.isNaN(w) || Number.isNaN(h) || w <= 0 || h <= 0) {
+    return '';
+  }
+  const heightMeters = h / 100;
+  const bmi = w / (heightMeters * heightMeters);
+  return bmi.toFixed(1);
+}
+
+function getBmiCategory(bmiStr?: string): { label: string; className: string } | null {
+  const val = parseFloat(bmiStr ?? '');
+  if (Number.isNaN(val) || val <= 0) return null;
+  if (val < 18.5) return { label: 'Underweight', className: 'badge badge-amber' };
+  if (val < 25) return { label: 'Normal', className: 'badge badge-green' };
+  if (val < 30) return { label: 'Overweight', className: 'badge badge-amber' };
+  return { label: 'Obese', className: 'badge badge-red' };
+}
+
 export function VitalsTab({ initialVitals, onSave, onNextTab }: VitalsTabProps) {
   const [form, setForm] = useState<Vitals>(initialVitals);
   const [saving, setSaving] = useState(false);
@@ -26,10 +48,22 @@ export function VitalsTab({ initialVitals, onSave, onNextTab }: VitalsTabProps) 
     setForm(initialVitals);
   }, [initialVitals]);
 
+  function handleWeightOrHeightChange(field: 'weight' | 'height', value: string) {
+    setForm((prev) => {
+      const next = { ...prev, [field]: value };
+      next.bmi = computeBmi(next.weight, next.height);
+      return next;
+    });
+  }
+
   async function handleSave(goNext = false) {
     setSaving(true);
     try {
-      await onSave(form);
+      const computedBmi = computeBmi(form.weight, form.height);
+      await onSave({
+        ...form,
+        bmi: computedBmi || form.bmi || '',
+      });
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 2500);
       if (goNext) onNextTab();
@@ -38,13 +72,17 @@ export function VitalsTab({ initialVitals, onSave, onNextTab }: VitalsTabProps) 
     }
   }
 
+  const bmiCategory = getBmiCategory(form.bmi);
+
   return (
     <div className="tab-panel">
       <div className="card">
         <div className="card-header">
           <div>
             <h2>Patient Vitals</h2>
-            <p className="muted">Record today&apos;s vital signs and known drug/food allergies.</p>
+            <p className="muted">
+              Record today&apos;s vital signs, anthropometry (auto-BMI), and allergies.
+            </p>
           </div>
           {savedNotice && (
             <span className="save-toast">
@@ -119,6 +157,67 @@ export function VitalsTab({ initialVitals, onSave, onNextTab }: VitalsTabProps) 
                 onChange={(e) => setForm({ ...form, spo2: e.target.value })}
               />
               <span className="unit-tag">%</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Weight, Height & Auto-Calculated BMI */}
+        <div className="vitals-bmi-grid">
+          <div className="vital-card">
+            <label htmlFor="vital-weight" className="vital-label">
+              <Scale size={16} className="icon-teal" />
+              <span>Weight</span>
+            </label>
+            <div className="input-with-unit">
+              <input
+                id="vital-weight"
+                type="number"
+                step="0.1"
+                min="0"
+                placeholder="e.g. 65"
+                value={form.weight ?? ''}
+                onChange={(e) => handleWeightOrHeightChange('weight', e.target.value)}
+              />
+              <span className="unit-tag">kg</span>
+            </div>
+          </div>
+
+          <div className="vital-card">
+            <label htmlFor="vital-height" className="vital-label">
+              <Ruler size={16} className="icon-teal" />
+              <span>Height</span>
+            </label>
+            <div className="input-with-unit">
+              <input
+                id="vital-height"
+                type="number"
+                step="0.1"
+                min="0"
+                placeholder="e.g. 165"
+                value={form.height ?? ''}
+                onChange={(e) => handleWeightOrHeightChange('height', e.target.value)}
+              />
+              <span className="unit-tag">cm</span>
+            </div>
+          </div>
+
+          <div className="vital-card bmi-card">
+            <div className="vital-label bmi-header-row">
+              <span>BMI (Auto)</span>
+              {bmiCategory && (
+                <span className={bmiCategory.className}>{bmiCategory.label}</span>
+              )}
+            </div>
+            <div className="input-with-unit">
+              <input
+                id="vital-bmi"
+                type="text"
+                readOnly
+                placeholder="Auto"
+                value={form.bmi ?? ''}
+                aria-label="Body Mass Index"
+              />
+              <span className="unit-tag">kg/m²</span>
             </div>
           </div>
         </div>

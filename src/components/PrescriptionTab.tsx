@@ -14,7 +14,13 @@ import {
   X,
 } from 'lucide-react';
 import { generateId } from '../services/storage';
-import type { Patient, Prescription, PrescriptionItem, Visit } from '../types/clinic';
+import type {
+  DrugCatalogEntry,
+  Patient,
+  Prescription,
+  PrescriptionItem,
+  Visit,
+} from '../types/clinic';
 import { buildEmailUrl, buildWhatsAppUrl } from '../utils/sharePrescription';
 import { PrescriptionPrint } from './PrescriptionPrint';
 
@@ -22,36 +28,101 @@ interface PrescriptionTabProps {
   patient: Patient;
   visit: Visit;
   previousPrescription: Prescription | null;
-  drugCatalog: string[];
+  drugCatalog: DrugCatalogEntry[];
+  doctorQualification?: string;
+  doctorSpecialization?: string;
   readOnly?: boolean;
-  onAddDrugToCatalog: (drugName: string) => Promise<void>;
+  onAddDrugToCatalog: (
+    brandName: string,
+    genericName?: string,
+    defaultDoseValue?: string,
+    defaultDoseUnit?: string
+  ) => Promise<void>;
   onSave: (prescription: Prescription) => Promise<void>;
 }
 
-const DOSAGE_PRESETS = ['1-0-1', '1-0-0', '0-0-1', '1-1-1', '0-1-0', '1-1-1-1', 'SOS'];
+const DOSE_UNITS = ['mg', 'ml', 'mcg', 'drops'];
+
+const FREQUENCY_OPTIONS = [
+  'OD',
+  'BD',
+  'TID',
+  'Q4H',
+  'Q6H',
+  'Q8H',
+  '1-0-0',
+  '1-0-1',
+  '0-1-0',
+  '1-1-1',
+  '1-1-0',
+  'SOS',
+  '1-1-1-1',
+  '½-0-0',
+  '½-½-0',
+  '½-0-½',
+  '1D/wk',
+  '2D/wk',
+  '3D/wk',
+  'Alt.day',
+  '1D/month',
+];
+
+const DURATION_UNITS = ['week', 'days', 'month'];
 
 function createEmptyRow(): PrescriptionItem {
   return {
     id: generateId('rx'),
     drugName: '',
+    genericName: '',
+    doseValue: '',
+    doseUnit: 'mg',
     dosage: '1-0-1',
     days: '5',
+    durationUnit: 'days',
     quantity: '10',
     remarks: 'After food',
   };
 }
 
-function estimateQuantity(dosage: string, days: string): string | null {
-  const numDays = parseInt(days, 10);
-  if (Number.isNaN(numDays) || numDays <= 0) return null;
-  const parts = dosage.split('-').map((p) => parseFloat(p));
+function parseFreqPerDay(freq: string): number | null {
+  const f = freq.trim();
+  if (f === 'OD') return 1;
+  if (f === 'BD') return 2;
+  if (f === 'TID') return 3;
+  if (f === 'Q8H') return 3;
+  if (f === 'Q6H') return 4;
+  if (f === 'Q4H') return 6;
+  if (f === 'Alt.day' || f === 'Alt. day') return 0.5;
+  if (f === '1D/wk') return 1 / 7;
+  if (f === '2D/wk') return 2 / 7;
+  if (f === '3D/wk') return 3 / 7;
+  if (f === '1D/month') return 1 / 30;
+  if (f.toUpperCase() === 'SOS') return null;
+
+  const normalized = f.replace(/½/g, '0.5');
+  const parts = normalized.split('-').map((p) => parseFloat(p));
   if (parts.length >= 2 && parts.every((n) => !Number.isNaN(n))) {
-    const perDay = parts.reduce((sum, n) => sum + n, 0);
-    if (perDay > 0) {
-      return String(Math.ceil(perDay * numDays));
-    }
+    const sum = parts.reduce((acc, n) => acc + n, 0);
+    return sum > 0 ? sum : null;
   }
   return null;
+}
+
+function estimateQuantity(
+  frequency: string,
+  durationNum: string,
+  durationUnit = 'days'
+): string | null {
+  const num = parseFloat(durationNum);
+  if (Number.isNaN(num) || num <= 0) return null;
+  const perDay = parseFreqPerDay(frequency);
+  if (perDay === null) return null;
+
+  let totalDays = num;
+  if (durationUnit === 'week') totalDays = num * 7;
+  if (durationUnit === 'month') totalDays = num * 30;
+
+  return String(Math.max(1, Math.ceil(perDay * totalDays)));
 }
 
 export function PrescriptionTab({
@@ -59,6 +130,8 @@ export function PrescriptionTab({
   visit,
   previousPrescription,
   drugCatalog,
+  doctorQualification,
+  doctorSpecialization,
   readOnly = false,
   onAddDrugToCatalog,
   onSave,
@@ -73,6 +146,7 @@ export function PrescriptionTab({
           : [createEmptyRow()],
   }));
   const [activeDrugRowId, setActiveDrugRowId] = useState<string | null>(null);
+  const [includeClinicalNotes, setIncludeClinicalNotes] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -99,13 +173,34 @@ export function PrescriptionTab({
       items: prev.items.map((row) => {
         if (row.id !== id) return row;
         const nextRow = { ...row, [field]: value };
-        if (field === 'dosage' || field === 'days') {
-          const est = estimateQuantity(nextRow.dosage, nextRow.days);
+        if (field === 'dosage' || field === 'days' || field === 'durationUnit') {
+          const est = estimateQuantity(
+            nextRow.dosage,
+            nextRow.days,
+            nextRow.durationUnit || 'days'
+          );
           if (est !== null) nextRow.quantity = est;
         }
         return nextRow;
       }),
     }));
+  }
+
+  function applyDrugSuggestion(rowId: string, entry: DrugCatalogEntry) {
+    setPrescription((prev) => ({
+      ...prev,
+      items: prev.items.map((row) => {
+        if (row.id !== rowId) return row;
+        return {
+          ...row,
+          drugName: entry.brandName,
+          genericName: entry.genericName || row.genericName || '',
+          doseValue: entry.defaultDoseValue || row.doseValue || '',
+          doseUnit: entry.defaultDoseUnit || row.doseUnit || 'mg',
+        };
+      }),
+    }));
+    setActiveDrugRowId(null);
   }
 
   function addRow() {
@@ -149,7 +244,12 @@ export function PrescriptionTab({
     try {
       const cleaned = getCleanedPrescription();
       for (const item of cleaned.items) {
-        await onAddDrugToCatalog(item.drugName);
+        await onAddDrugToCatalog(
+          item.drugName,
+          item.genericName,
+          item.doseValue,
+          item.doseUnit
+        );
       }
       await onSave(cleaned);
       setSavedNotice(true);
@@ -167,13 +267,21 @@ export function PrescriptionTab({
 
   async function handleWhatsApp() {
     const cleaned = readOnly ? getCleanedPrescription() : await persistPrescription();
-    const url = buildWhatsAppUrl(patient, { ...visit, prescription: cleaned });
+    const url = buildWhatsAppUrl(
+      patient,
+      { ...visit, prescription: cleaned },
+      { includeClinicalNotes }
+    );
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
   async function handleEmail() {
     const cleaned = readOnly ? getCleanedPrescription() : await persistPrescription();
-    const url = buildEmailUrl(patient, { ...visit, prescription: cleaned });
+    const url = buildEmailUrl(
+      patient,
+      { ...visit, prescription: cleaned },
+      { includeClinicalNotes }
+    );
     window.location.href = url;
   }
 
@@ -191,7 +299,7 @@ export function PrescriptionTab({
             <p className="muted">
               {readOnly
                 ? 'View-only mode for Front Desk. You can still preview, print, or share the handout.'
-                : 'Type 2+ letters in Drug Name for quick suggestions.'}
+                : 'Type 2+ letters in Brand Name for suggestions (auto-fills Generic Name & Dose).'}
             </p>
           </div>
           <div className="header-actions">
@@ -225,23 +333,25 @@ export function PrescriptionTab({
           </div>
         </div>
 
-        {/* Prescription Table */}
+        {/* Prescription Table (7 columns per clinic spec) */}
         <div className="rx-table-wrap">
-          <table className="rx-table">
+          <table className="rx-table rx-table-detailed">
             <thead>
               <tr>
-                <th style={{ width: '32%' }}>Drug Name</th>
-                <th style={{ width: '15%' }}>Dosage</th>
-                <th style={{ width: '10%' }}>Days</th>
-                <th style={{ width: '10%' }}>Quantity</th>
-                <th style={{ width: readOnly ? '33%' : '27%' }}>Remarks</th>
-                {!readOnly && <th style={{ width: '6%' }} aria-label="Remove" />}
+                <th style={{ width: '19%' }}>Brand Name</th>
+                <th style={{ width: '16%' }}>Generic Name</th>
+                <th style={{ width: '15%' }}>Dose</th>
+                <th style={{ width: '13%' }}>Frequency</th>
+                <th style={{ width: '14%' }}>Duration</th>
+                <th style={{ width: '7%' }}>Qty</th>
+                <th style={{ width: readOnly ? '16%' : '12%' }}>Remarks</th>
+                {!readOnly && <th style={{ width: '4%' }} aria-label="Remove" />}
               </tr>
             </thead>
             <tbody>
               {prescription.items.length === 0 ? (
                 <tr>
-                  <td colSpan={readOnly ? 5 : 6} className="empty-state">
+                  <td colSpan={readOnly ? 7 : 8} className="empty-state">
                     No medicines prescribed yet.
                   </td>
                 </tr>
@@ -252,18 +362,23 @@ export function PrescriptionTab({
                     !readOnly && activeDrugRowId === row.id && query.length >= 2;
                   const matches = showSuggestions
                     ? drugCatalog
-                        .filter((d) => d.toLowerCase().includes(query))
+                        .filter(
+                          (d) =>
+                            d.brandName.toLowerCase().includes(query) ||
+                            d.genericName.toLowerCase().includes(query)
+                        )
                         .slice(0, 8)
                     : [];
 
                   return (
                     <tr key={row.id}>
+                      {/* Brand Name */}
                       <td className="drug-cell">
                         <div className="autocomplete-wrap">
                           <input
                             type="text"
                             disabled={readOnly}
-                            placeholder="Type 2+ letters (e.g. Pa, Do, Am)..."
+                            placeholder="Brand (2+ letters)..."
                             value={row.drugName}
                             onFocus={() => setActiveDrugRowId(row.id)}
                             onBlur={() =>
@@ -279,18 +394,22 @@ export function PrescriptionTab({
                           />
                           {showSuggestions && matches.length > 0 && (
                             <div className="dropdown-menu drug-dropdown">
-                              {matches.map((drug) => (
+                              {matches.map((entry) => (
                                 <button
-                                  key={drug}
+                                  key={entry.brandName}
                                   type="button"
-                                  className="dropdown-item"
+                                  className="dropdown-item drug-suggestion-item"
                                   onMouseDown={(e) => {
                                     e.preventDefault();
-                                    updateRow(row.id, 'drugName', drug);
-                                    setActiveDrugRowId(null);
+                                    applyDrugSuggestion(row.id, entry);
                                   }}
                                 >
-                                  {drug}
+                                  <strong>{entry.brandName}</strong>
+                                  {entry.genericName && (
+                                    <span className="muted small-text">
+                                      ({entry.genericName})
+                                    </span>
+                                  )}
                                 </button>
                               ))}
                             </div>
@@ -298,34 +417,110 @@ export function PrescriptionTab({
                         </div>
                       </td>
 
+                      {/* Generic Name */}
                       <td>
                         <input
                           type="text"
-                          list="dosage-presets"
                           disabled={readOnly}
-                          placeholder="1-0-1"
+                          placeholder="Generic name"
+                          value={row.genericName ?? ''}
+                          onChange={(e) =>
+                            updateRow(row.id, 'genericName', e.target.value)
+                          }
+                        />
+                      </td>
+
+                      {/* Dose (Value + Unit) */}
+                      <td>
+                        <div className="split-input">
+                          <input
+                            type="text"
+                            disabled={readOnly}
+                            placeholder="500"
+                            className="tabular split-val"
+                            value={row.doseValue ?? ''}
+                            onChange={(e) =>
+                              updateRow(row.id, 'doseValue', e.target.value)
+                            }
+                          />
+                          <select
+                            aria-label="Dose unit"
+                            disabled={readOnly}
+                            className="split-unit"
+                            value={
+                              DOSE_UNITS.includes(row.doseUnit || '')
+                                ? row.doseUnit
+                                : 'mg'
+                            }
+                            onChange={(e) =>
+                              updateRow(row.id, 'doseUnit', e.target.value)
+                            }
+                          >
+                            {DOSE_UNITS.map((u) => (
+                              <option key={u} value={u}>
+                                {u}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </td>
+
+                      {/* Frequency */}
+                      <td>
+                        <select
+                          aria-label="Frequency"
+                          disabled={readOnly}
                           className="tabular"
-                          value={row.dosage}
+                          value={
+                            FREQUENCY_OPTIONS.includes(row.dosage)
+                              ? row.dosage
+                              : 'OD'
+                          }
                           onChange={(e) =>
                             updateRow(row.id, 'dosage', e.target.value)
                           }
-                        />
+                        >
+                          {FREQUENCY_OPTIONS.map((freq) => (
+                            <option key={freq} value={freq}>
+                              {freq}
+                            </option>
+                          ))}
+                        </select>
                       </td>
 
+                      {/* Duration (Number + Unit) */}
                       <td>
-                        <input
-                          type="number"
-                          min="1"
-                          disabled={readOnly}
-                          placeholder="5"
-                          className="tabular"
-                          value={row.days}
-                          onChange={(e) =>
-                            updateRow(row.id, 'days', e.target.value)
-                          }
-                        />
+                        <div className="split-input">
+                          <input
+                            type="number"
+                            min="1"
+                            disabled={readOnly}
+                            placeholder="5"
+                            className="tabular split-val"
+                            value={row.days}
+                            onChange={(e) =>
+                              updateRow(row.id, 'days', e.target.value)
+                            }
+                          />
+                          <select
+                            aria-label="Duration unit"
+                            disabled={readOnly}
+                            className="split-unit"
+                            value={row.durationUnit || 'days'}
+                            onChange={(e) =>
+                              updateRow(row.id, 'durationUnit', e.target.value)
+                            }
+                          >
+                            {DURATION_UNITS.map((u) => (
+                              <option key={u} value={u}>
+                                {u}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </td>
 
+                      {/* Quantity */}
                       <td>
                         <input
                           type="text"
@@ -339,6 +534,7 @@ export function PrescriptionTab({
                         />
                       </td>
 
+                      {/* Remarks */}
                       <td>
                         <input
                           type="text"
@@ -369,12 +565,6 @@ export function PrescriptionTab({
               )}
             </tbody>
           </table>
-
-          <datalist id="dosage-presets">
-            {DOSAGE_PRESETS.map((preset) => (
-              <option key={preset} value={preset} />
-            ))}
-          </datalist>
         </div>
 
         {!readOnly && (
@@ -432,6 +622,23 @@ export function PrescriptionTab({
           </div>
         </div>
 
+        {/* Optional Clinical Notes in Printout Toggle */}
+        <div className="print-options-bar">
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={includeClinicalNotes}
+              onChange={(e) => setIncludeClinicalNotes(e.target.checked)}
+            />
+            <span>
+              <strong>Include Clinical Notes &amp; Vitals in Printout / Handout</strong>{' '}
+              <span className="muted small-text">
+                (Optional — off by default; enable only when patient requests full details)
+              </span>
+            </span>
+          </label>
+        </div>
+
         {/* Save & Patient Handout Actions */}
         <div className="share-bar">
           <div className="share-bar-left">
@@ -447,7 +654,9 @@ export function PrescriptionTab({
               </button>
             )}
             <span className="share-privacy-note">
-              Patient handout includes <strong>only</strong> Prescription, Review Date &amp; Investigations.
+              {includeClinicalNotes
+                ? 'Handout will include Clinical Notes, Vitals, Prescription & Review.'
+                : 'Handout includes only Prescription, Review Date & Investigations.'}
             </span>
           </div>
 
@@ -490,7 +699,13 @@ export function PrescriptionTab({
 
       {/* Print-only prescription sheet */}
       <div className="print-only">
-        <PrescriptionPrint patient={patient} visit={previewVisit} />
+        <PrescriptionPrint
+          patient={patient}
+          visit={previewVisit}
+          doctorQualification={doctorQualification}
+          doctorSpecialization={doctorSpecialization}
+          includeClinicalNotes={includeClinicalNotes}
+        />
       </div>
 
       {/* Handout Preview Modal */}
@@ -511,27 +726,43 @@ export function PrescriptionTab({
               </button>
             </div>
             <div className="modal-body preview-scroll">
-              <PrescriptionPrint patient={patient} visit={previewVisit} />
+              <PrescriptionPrint
+                patient={patient}
+                visit={previewVisit}
+                doctorQualification={doctorQualification}
+                doctorSpecialization={doctorSpecialization}
+                includeClinicalNotes={includeClinicalNotes}
+              />
             </div>
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setPreviewOpen(false)}
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  setPreviewOpen(false);
-                  void handlePrint();
-                }}
-              >
-                <Printer size={16} />
-                <span>Print Now</span>
-              </button>
+            <div className="modal-footer preview-modal-footer">
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={includeClinicalNotes}
+                  onChange={(e) => setIncludeClinicalNotes(e.target.checked)}
+                />
+                <span>Include Clinical Notes &amp; Vitals</span>
+              </label>
+              <div className="header-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setPreviewOpen(false)}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setPreviewOpen(false);
+                    void handlePrint();
+                  }}
+                >
+                  <Printer size={16} />
+                  <span>Print Now</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

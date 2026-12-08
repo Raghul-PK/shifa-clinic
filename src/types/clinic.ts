@@ -7,6 +7,7 @@ export interface User {
   displayName: string;
   role: UserRole;
   specialization?: string;
+  qualification?: string;
 }
 
 export type Sex = 'Male' | 'Female' | 'Other';
@@ -27,22 +28,39 @@ export interface Vitals {
   pulse: string;
   temperature: string;
   spo2: string;
+  weight?: string; // kg
+  height?: string; // cm
+  bmi?: string; // auto-calculated kg/m^2
   allergies: string;
 }
 
 export interface ClinicalNotes {
+  comorbidities?: string;
   complaints: string;
+  examinationFindings?: string;
+  outsideInvestigations?: string;
   diagnoses: string[];
   plan: string;
 }
 
 export interface PrescriptionItem {
   id: string;
-  drugName: string;
-  dosage: string;
-  days: string;
+  drugName: string; // Brand Name
+  genericName?: string; // Generic Name (shown in brackets below Brand Name on printout)
+  doseValue?: string; // e.g. 500, 40, 10
+  doseUnit?: string; // mg, ml, mcg, drops, etc.
+  dosage: string; // Frequency (OD, BD, 1-0-1, SOS, etc.)
+  days: string; // Duration number (e.g. 5, 1, 2)
+  durationUnit?: string; // days, week, month
   quantity: string;
   remarks: string;
+}
+
+export interface DrugCatalogEntry {
+  brandName: string;
+  genericName: string;
+  defaultDoseValue?: string;
+  defaultDoseUnit?: string;
 }
 
 export interface Prescription {

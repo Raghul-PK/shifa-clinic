@@ -1,5 +1,6 @@
 import { CalendarDays, LogOut, Stethoscope, Users } from 'lucide-react';
 import type { User } from '../types/clinic';
+import { ShifaLogo } from './ShifaLogo';
 
 export type MainPage = 'appointments' | 'patients' | 'doctors';
 
@@ -33,8 +34,8 @@ export function Header({
             onClick={() => onSelectPage('appointments')}
             title="Go to Today's Appointments"
           >
-            <span className="brand-emblem">
-              <Stethoscope size={20} strokeWidth={2.2} />
+            <span className="brand-emblem brand-emblem-light">
+              <ShifaLogo height={32} />
             </span>
             <span className="brand-text">
               <strong>SHIFA CLINIC</strong>

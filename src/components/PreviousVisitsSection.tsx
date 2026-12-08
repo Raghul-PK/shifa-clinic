@@ -132,7 +132,10 @@ export function PreviousVisitsSection({
                     {(pv.vitals.bp ||
                       pv.vitals.pulse ||
                       pv.vitals.temperature ||
-                      pv.vitals.spo2) && (
+                      pv.vitals.spo2 ||
+                      pv.vitals.weight ||
+                      pv.vitals.height ||
+                      pv.vitals.bmi) && (
                       <div className="history-vitals-strip">
                         {pv.vitals.bp && <span>BP: {pv.vitals.bp}</span>}
                         {pv.vitals.pulse && (
@@ -142,14 +145,46 @@ export function PreviousVisitsSection({
                           <span>Temp: {pv.vitals.temperature}°F</span>
                         )}
                         {pv.vitals.spo2 && <span>SpO2: {pv.vitals.spo2}%</span>}
+                        {pv.vitals.weight && (
+                          <span>Wt: {pv.vitals.weight} kg</span>
+                        )}
+                        {pv.vitals.height && (
+                          <span>Ht: {pv.vitals.height} cm</span>
+                        )}
+                        {pv.vitals.bmi && <span>BMI: {pv.vitals.bmi}</span>}
                       </div>
                     )}
 
                     <div className="history-body">
+                      {pv.clinicalNotes.comorbidities && (
+                        <div>
+                          <span className="history-label">Comorbidities</span>
+                          <p>{pv.clinicalNotes.comorbidities}</p>
+                        </div>
+                      )}
+
                       <div>
                         <span className="history-label">Complaints</span>
                         <p>{pv.clinicalNotes.complaints || '—'}</p>
                       </div>
+
+                      {pv.clinicalNotes.examinationFindings && (
+                        <div>
+                          <span className="history-label">
+                            Examination Findings
+                          </span>
+                          <p>{pv.clinicalNotes.examinationFindings}</p>
+                        </div>
+                      )}
+
+                      {pv.clinicalNotes.outsideInvestigations && (
+                        <div>
+                          <span className="history-label">
+                            Investigations (Done Outside)
+                          </span>
+                          <p>{pv.clinicalNotes.outsideInvestigations}</p>
+                        </div>
+                      )}
 
                       <div>
                         <span className="history-label">Diagnosis</span>
@@ -177,14 +212,24 @@ export function PreviousVisitsSection({
                             Prescribed Medicines
                           </span>
                           <ul className="history-rx-list">
-                            {pv.prescription.items.map((item) => (
-                              <li key={item.id}>
-                                <strong>{item.drugName}</strong>
-                                {item.dosage ? ` — ${item.dosage}` : ''}
-                                {item.days ? ` × ${item.days} days` : ''}
-                                {item.remarks ? ` (${item.remarks})` : ''}
-                              </li>
-                            ))}
+                            {pv.prescription.items.map((item) => {
+                              const doseText = item.doseValue
+                                ? `${item.doseValue} ${item.doseUnit || 'mg'}`
+                                : '';
+                              const durationText = item.days
+                                ? `${item.days} ${item.durationUnit || 'days'}`
+                                : '';
+                              return (
+                                <li key={item.id}>
+                                  <strong>{item.drugName}</strong>
+                                  {item.genericName ? ` (${item.genericName})` : ''}
+                                  {doseText ? ` · ${doseText}` : ''}
+                                  {item.dosage ? ` — ${item.dosage}` : ''}
+                                  {durationText ? ` × ${durationText}` : ''}
+                                  {item.remarks ? ` (${item.remarks})` : ''}
+                                </li>
+                              );
+                            })}
                           </ul>
                         </div>
                       )}

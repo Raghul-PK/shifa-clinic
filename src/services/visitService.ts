@@ -4,9 +4,11 @@ import type {
   ClinicalNotes,
   Prescription,
   ReviewDueItem,
+  UserRole,
   Visit,
   Vitals,
 } from '../types/clinic';
+import { getCurrentUser } from './authService';
 import { listPatients } from './patientService';
 import { generateId, readStore, writeStore } from './storage';
 
@@ -20,7 +22,7 @@ export interface BookAppointmentInput {
   isReview?: boolean;
 }
 
-export async function listAllVisits(): Promise<Visit[]> {
+function loadStoredVisits(): Visit[] {
   const stored = readStore<Visit[]>(VISITS_KEY, createSeedVisits);
   // Merge any newly added seed visits without overwriting existing user data
   const existingIds = new Set(stored.map((v) => v.id));
@@ -33,11 +35,33 @@ export async function listAllVisits(): Promise<Visit[]> {
   return stored;
 }
 
-export async function getDueReviews(
-  scope: 'today' | 'upcoming',
+function restrictClinicalNotes(
+  visit: Visit,
+  role: UserRole | null = getCurrentUser()?.role ?? null
+): Visit {
+  if (role && role !== 'frontdesk') return visit;
+  return {
+    ...visit,
+    clinicalNotes: { complaints: '', diagnoses: [], plan: '' },
+  };
+}
+
+export async function listAllVisits(): Promise<Visit[]> {
+  const role = getCurrentUser()?.role ?? null;
+  return loadStoredVisits().map((visit) => restrictClinicalNotes(visit, role));
+}
+
+function requireClinicalEditingAccess(): void {
+  const role = getCurrentUser()?.role;
+  if (!role || role === 'frontdesk') {
+    throw new Error('This account cannot edit clinical notes or prescriptions.');
+  }
+}
+
+export async function getDueReviewsForDate(
+  date: string,
   doctorFilter?: string
 ): Promise<ReviewDueItem[]> {
-  const today = getTodayDateStr();
   const [visits, patients] = await Promise.all([listAllVisits(), listPatients()]);
   const patientMap = new Map(patients.map((p) => [p.id, p]));
 
@@ -50,8 +74,7 @@ export async function getDueReviews(
   const activeReviewMap = new Map<string, Visit>();
   for (const v of visits) {
     if (!v.isReview) continue;
-    if (scope === 'today' && v.visitDate !== today) continue;
-    if (scope === 'upcoming' && v.visitDate <= today) continue;
+    if (v.visitDate !== date) continue;
     activeReviewMap.set(`${v.patientId}__${v.visitDate}`, v);
   }
 
@@ -63,9 +86,7 @@ export async function getDueReviews(
 
   for (const v of sortedByCreated) {
     const revDate = v.prescription.reviewDate?.trim();
-    if (!revDate) continue;
-    if (scope === 'today' && revDate !== today) continue;
-    if (scope === 'upcoming' && revDate <= today) continue;
+    if (revDate !== date) continue;
 
     const key = `${v.patientId}__${revDate}`;
     if (regularBookedKeys.has(key) || byKey.has(key)) continue;
@@ -86,22 +107,20 @@ export async function getDueReviews(
     });
   }
 
-  return Array.from(byKey.values()).sort((a, b) =>
-    a.reviewDate.localeCompare(b.reviewDate)
-  );
+  return Array.from(byKey.values());
 }
 
-export async function getTodayAppointments(
+export async function getAppointmentsForDate(
+  date: string,
   doctorFilter?: string
 ): Promise<AppointmentItem[]> {
-  const today = getTodayDateStr();
   const [visits, patients] = await Promise.all([listAllVisits(), listPatients()]);
   const patientMap = new Map(patients.map((p) => [p.id, p]));
 
-  const todayVisits = visits
+  const dayVisits = visits
     .filter(
       (v) =>
-        v.visitDate === today &&
+        v.visitDate === date &&
         !v.isReview &&
         (!doctorFilter || v.doctorName === doctorFilter)
     )
@@ -118,37 +137,7 @@ export async function getTodayAppointments(
     });
 
   const results: AppointmentItem[] = [];
-  for (const visit of todayVisits) {
-    const patient = patientMap.get(visit.patientId);
-    if (patient) {
-      results.push({ visit, patient });
-    }
-  }
-  return results;
-}
-
-export async function getUpcomingAppointments(
-  doctorFilter?: string
-): Promise<AppointmentItem[]> {
-  const today = getTodayDateStr();
-  const [visits, patients] = await Promise.all([listAllVisits(), listPatients()]);
-  const patientMap = new Map(patients.map((p) => [p.id, p]));
-
-  const upcomingVisits = visits
-    .filter(
-      (v) =>
-        v.visitDate > today &&
-        !v.isReview &&
-        (!doctorFilter || v.doctorName === doctorFilter)
-    )
-    .sort((a, b) => {
-      const dateCmp = a.visitDate.localeCompare(b.visitDate);
-      if (dateCmp !== 0) return dateCmp;
-      return (a.appointmentTime ?? '').localeCompare(b.appointmentTime ?? '');
-    });
-
-  const results: AppointmentItem[] = [];
-  for (const visit of upcomingVisits) {
+  for (const visit of dayVisits) {
     const patient = patientMap.get(visit.patientId);
     if (patient) {
       results.push({ visit, patient });
@@ -170,7 +159,7 @@ export async function getLastVisitDatesByPatient(): Promise<Record<string, strin
 }
 
 export async function bookAppointment(input: BookAppointmentInput): Promise<Visit> {
-  const visits = await listAllVisits();
+  const visits = loadStoredVisits();
 
   // If patient already has an appointment on that date, update time/doctor and return it
   const existing = visits.find(
@@ -187,7 +176,7 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Visi
       VISITS_KEY,
       visits.map((v) => (v.id === existing.id ? updated : v))
     );
-    return updated;
+    return restrictClinicalNotes(updated);
   }
 
   // Carry over known allergies from the most recent visit if available
@@ -247,14 +236,14 @@ export async function addPatientToTodayAppointments(
   doctorName: string
 ): Promise<Visit> {
   const today = getTodayDateStr();
-  const visits = await listAllVisits();
+  const visits = loadStoredVisits();
 
   // If patient already has an appointment today, return it
   const existing = visits.find(
     (v) => v.patientId === patientId && v.visitDate === today
   );
   if (existing) {
-    return existing;
+    return restrictClinicalNotes(existing);
   }
 
   // Carry over known allergies from the most recent visit if available
@@ -296,7 +285,7 @@ async function updateVisit(
   visitId: string,
   updater: (visit: Visit) => Visit
 ): Promise<Visit> {
-  const visits = await listAllVisits();
+  const visits = loadStoredVisits();
   let updated: Visit | null = null;
   const next = visits.map((v) => {
     if (v.id !== visitId) return v;
@@ -307,7 +296,7 @@ async function updateVisit(
     throw new Error(`Visit not found: ${visitId}`);
   }
   writeStore<Visit[]>(VISITS_KEY, next);
-  return updated;
+  return restrictClinicalNotes(updated);
 }
 
 export async function saveVitals(visitId: string, vitals: Vitals): Promise<Visit> {
@@ -356,6 +345,7 @@ export async function saveClinicalNotes(
   clinicalNotes: ClinicalNotes,
   doctorName?: string
 ): Promise<Visit> {
+  requireClinicalEditingAccess();
   return updateVisit(visitId, (v) => ({
     ...v,
     clinicalNotes,
@@ -368,6 +358,7 @@ export async function savePrescription(
   prescription: Prescription,
   doctorName?: string
 ): Promise<Visit> {
+  requireClinicalEditingAccess();
   return updateVisit(visitId, (v) => ({
     ...v,
     prescription,

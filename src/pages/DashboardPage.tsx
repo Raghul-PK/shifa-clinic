@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
-  Calendar,
   CalendarCheck,
   CalendarPlus,
   Check,
@@ -20,10 +19,9 @@ import { searchPatients } from '../services/patientService';
 import {
   addPatientToTodayAppointments,
   bookAppointment,
-  getDueReviews,
+  getAppointmentsForDate,
+  getDueReviewsForDate,
   getPatientIdsForDoctor,
-  getTodayAppointments,
-  getUpcomingAppointments,
   updateAppointmentDoctor,
   updateAppointmentTime,
 } from '../services/visitService';
@@ -44,10 +42,10 @@ import { RegisterPatientModal } from './RegisterPatientModal';
 
 interface DashboardPageProps {
   currentUser: User;
+  appointmentDate: string;
+  onAppointmentDateChange: (date: string) => void;
   onOpenVisit: (visitId: string) => void;
 }
-
-type AppointmentListTab = 'today' | 'upcoming';
 
 function statusBadge(status: AppointmentItem['visit']['status']) {
   switch (status) {
@@ -62,18 +60,24 @@ function statusBadge(status: AppointmentItem['visit']['status']) {
 
 export function DashboardPage({
   currentUser,
+  appointmentDate,
+  onAppointmentDateChange,
   onOpenVisit,
 }: DashboardPageProps) {
   const isDoctor = currentUser.role === 'doctor';
   const canManageDoctors = !isDoctor;
+  const today = getTodayDateStr();
+  const selectedDate = appointmentDate || today;
+  const isToday = selectedDate === today;
 
-  const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
-  const [upcomingAppointments, setUpcomingAppointments] = useState<AppointmentItem[]>([]);
-  const [todayReviews, setTodayReviews] = useState<ReviewDueItem[]>([]);
-  const [upcomingReviews, setUpcomingReviews] = useState<ReviewDueItem[]>([]);
+  const [selectedDay, setSelectedDay] = useState<{
+    date: string;
+    doctorFilter?: string;
+    appointments: AppointmentItem[];
+    reviews: ReviewDueItem[];
+  } | null>(null);
   const [doctors, setDoctors] = useState<User[]>([]);
   const [selectedDoctorFilter, setSelectedDoctorFilter] = useState<string>('all');
-  const [listTab, setListTab] = useState<AppointmentListTab>('today');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Patient[]>([]);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
@@ -81,6 +85,8 @@ export function DashboardPage({
   const [editingTimeVisitId, setEditingTimeVisitId] = useState<string | null>(null);
   const [editingTimeValue, setEditingTimeValue] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const loadIdRef = useRef(0);
 
   const effectiveDoctorFilter = isDoctor
     ? currentUser.displayName
@@ -89,29 +95,36 @@ export function DashboardPage({
       : selectedDoctorFilter;
 
   async function loadAppointments() {
+    const loadId = ++loadIdRef.current;
+    setLoadError(false);
     setLoading(true);
     try {
-      const [todayList, upcomingList, revToday, revUpcoming, docList] =
-        await Promise.all([
-          getTodayAppointments(effectiveDoctorFilter),
-          getUpcomingAppointments(effectiveDoctorFilter),
-          getDueReviews('today', effectiveDoctorFilter),
-          getDueReviews('upcoming', effectiveDoctorFilter),
-          listDoctors(),
-        ]);
-      setAppointments(todayList);
-      setUpcomingAppointments(upcomingList);
-      setTodayReviews(revToday);
-      setUpcomingReviews(revUpcoming);
+      const [dayList, dayReviews, docList] = await Promise.all([
+        getAppointmentsForDate(selectedDate, effectiveDoctorFilter),
+        getDueReviewsForDate(selectedDate, effectiveDoctorFilter),
+        canManageDoctors ? listDoctors() : [],
+      ]);
+      if (loadId !== loadIdRef.current) return;
+      setSelectedDay({
+        date: selectedDate,
+        doctorFilter: effectiveDoctorFilter,
+        appointments: dayList,
+        reviews: dayReviews,
+      });
       setDoctors(docList);
+    } catch {
+      if (loadId === loadIdRef.current) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (loadId === loadIdRef.current) setLoading(false);
     }
   }
 
   useEffect(() => {
     void loadAppointments();
-  }, [effectiveDoctorFilter]);
+    return () => {
+      loadIdRef.current += 1;
+    };
+  }, [effectiveDoctorFilter, selectedDate]);
 
   useEffect(() => {
     let active = true;
@@ -160,11 +173,10 @@ export function DashboardPage({
 
   async function handleAppointmentBooked(visit: Visit) {
     setShowBookModal(false);
-    await loadAppointments();
-    if (visit.visitDate > getTodayDateStr()) {
-      setListTab('upcoming');
+    if (visit.visitDate === selectedDate) {
+      await loadAppointments();
     } else {
-      setListTab('today');
+      onAppointmentDateChange(visit.visitDate === today ? '' : visit.visitDate);
     }
   }
 
@@ -250,17 +262,17 @@ export function DashboardPage({
     await loadAppointments();
   }
 
-  const totalCount = appointments.length;
-  const waitingCount = appointments.filter((a) => a.visit.status === 'waiting').length;
-  const vitalsDoneCount = appointments.filter(
-    (a) => a.visit.status === 'vitals_done'
-  ).length;
-  const completedCount = appointments.filter(
-    (a) => a.visit.status === 'completed'
-  ).length;
-
-  const displayedList = listTab === 'today' ? appointments : upcomingAppointments;
-  const displayedReviews = listTab === 'today' ? todayReviews : upcomingReviews;
+  const dayResults =
+    selectedDay?.date === selectedDate && selectedDay.doctorFilter === effectiveDoctorFilter
+      ? selectedDay
+      : null;
+  const displayedList = dayResults?.appointments ?? [];
+  const displayedReviews = dayResults?.reviews ?? [];
+  const selectedDateLabel = formatDisplayDate(selectedDate);
+  const showReminders = selectedDate > today;
+  const waitingCount = displayedList.filter((a) => a.visit.status === 'waiting').length;
+  const vitalsDoneCount = displayedList.filter((a) => a.visit.status === 'vitals_done').length;
+  const completedCount = displayedList.filter((a) => a.visit.status === 'completed').length;
 
   return (
     <main className="page-container">
@@ -269,7 +281,9 @@ export function DashboardPage({
         <div>
           <h1 className="page-title">Welcome, {currentUser.displayName}</h1>
           <p className="muted">
-            Click a patient below to open their Vitals, Clinical Notes, and Prescription.
+            {currentUser.role === 'frontdesk'
+              ? 'Click a patient below to record vitals or view their prescription.'
+              : 'Click a patient below to open their Vitals, Clinical Notes, and Prescription.'}
           </p>
         </div>
 
@@ -292,8 +306,10 @@ export function DashboardPage({
             <Users size={18} />
           </div>
           <div>
-            <span className="stat-value tabular">{totalCount}</span>
-            <span className="stat-label">Today&apos;s Total</span>
+            <span className="stat-value tabular">{displayedList.length}</span>
+            <span className="stat-label">
+              {isToday ? "Today's Total" : 'Selected Day Total'}
+            </span>
           </div>
         </div>
         <div className="stat-tile">
@@ -380,19 +396,17 @@ export function DashboardPage({
         </div>
       </section>
 
-      {/* Today's & Upcoming Appointments List */}
+      {/* Appointments and Scheduled Reviews */}
       <section className="card">
         <div className="card-header">
           <div>
             <h2>
-              {listTab === 'today' ? "Today's Appointments" : 'Upcoming Appointments'}
+              {isToday ? "Today's Appointments" : `Appointments for ${selectedDateLabel}`}
             </h2>
             <p className="muted">
               {isDoctor
-                ? `Showing ${listTab === 'today' ? "today's" : 'upcoming'} patients assigned to ${currentUser.displayName}.`
-                : listTab === 'today'
-                  ? 'Full clinic queue — assign doctors, update times, or open patient visits.'
-                  : 'All upcoming appointments across doctors.'}
+                ? `Showing appointments assigned to ${currentUser.displayName}.`
+                : 'Assign doctors, update times, or open patient visits.'}
             </p>
           </div>
 
@@ -413,43 +427,35 @@ export function DashboardPage({
               </select>
             )}
 
-            <div className="segment-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={listTab === 'today'}
-              className={`segment-tab ${listTab === 'today' ? 'active' : ''}`}
-              onClick={() => setListTab('today')}
-            >
-              Today{' '}
-              <span className="segment-count tabular">
-                {appointments.length + todayReviews.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={listTab === 'upcoming'}
-              className={`segment-tab ${listTab === 'upcoming' ? 'active' : ''}`}
-              onClick={() => setListTab('upcoming')}
-            >
-              Upcoming{' '}
-              <span className="segment-count tabular">
-                {upcomingAppointments.length + upcomingReviews.length}
-              </span>
-            </button>
-            </div>
+            <label className="appointment-date-filter">
+              <span>Appointment date</span>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(event) => {
+                  const date = event.target.value;
+                  onAppointmentDateChange(date === today ? '' : date);
+                }}
+              />
+            </label>
           </div>
         </div>
 
-        {loading ? (
+        {loadError ? (
+          <div className="empty-state">
+            <p role="alert">Unable to load appointments.</p>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={loadAppointments}>
+              Try Again
+            </button>
+          </div>
+        ) : loading || !dayResults ? (
           <div className="empty-state">Loading appointments...</div>
         ) : displayedList.length === 0 && displayedReviews.length === 0 ? (
           <div className="empty-state">
             <p>
-              {listTab === 'today'
-                ? 'No appointments scheduled for today yet.'
-                : 'No upcoming appointments booked yet.'}
+              {isToday
+                ? 'No appointments or scheduled reviews for today.'
+                : `No appointments or scheduled reviews for ${selectedDateLabel}.`}
             </p>
             <button
               type="button"
@@ -512,12 +518,6 @@ export function DashboardPage({
                           </select>
                         )}
 
-                        {listTab === 'upcoming' && (
-                          <span className="date-pill tabular">
-                            <Calendar size={12} /> {formatDisplayDate(visit.visitDate)}
-                          </span>
-                        )}
-
                         {editingTimeVisitId === visit.id ? (
                           <div className="inline-time-editor">
                             <input
@@ -567,7 +567,7 @@ export function DashboardPage({
                           </button>
                         )}
 
-                        {listTab === 'upcoming' && (
+                        {showReminders && (
                           <button
                             type="button"
                             className="btn btn-whatsapp btn-sm"
@@ -611,9 +611,7 @@ export function DashboardPage({
               <div className="review-sublist">
                 <div className="review-divider">
                   <span>
-                    {listTab === 'today'
-                      ? 'Scheduled Reviews Due Today'
-                      : 'Upcoming Scheduled Reviews'}
+                    {isToday ? 'Scheduled Reviews Due Today' : 'Scheduled Reviews'}
                   </span>
                   <span className="badge badge-review tabular">
                     {displayedReviews.length} Review
@@ -680,12 +678,6 @@ export function DashboardPage({
                           </select>
                         )}
 
-                        {listTab === 'upcoming' && (
-                          <span className="date-pill tabular">
-                            <Calendar size={12} />{' '}
-                            {formatDisplayDate(item.reviewDate)}
-                          </span>
-                        )}
                         <span className="badge badge-review">
                           {item.activeVisit?.status === 'completed'
                             ? 'Review · Completed'

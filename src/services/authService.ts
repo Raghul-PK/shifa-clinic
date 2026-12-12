@@ -21,7 +21,11 @@ function getUsers(): User[] {
   return stored;
 }
 
-export async function login(username: string, password: string): Promise<User | null> {
+export async function login(
+  username: string,
+  password: string,
+  rememberMe: boolean,
+): Promise<User | null> {
   const normalized = username.trim().toLowerCase();
   const users = getUsers();
   const matched = users.find(
@@ -30,18 +34,31 @@ export async function login(username: string, password: string): Promise<User | 
   if (!matched) {
     return null;
   }
-  writeStore<User>(SESSION_KEY, matched);
+  const sessionKey = STORAGE_PREFIX + SESSION_KEY;
+  if (rememberMe) {
+    sessionStorage.removeItem(sessionKey);
+    writeStore(SESSION_KEY, matched.id);
+  } else {
+    removeStore(SESSION_KEY);
+    sessionStorage.setItem(sessionKey, JSON.stringify(matched.id));
+  }
   return matched;
 }
 
 export async function logout(): Promise<void> {
+  sessionStorage.removeItem(STORAGE_PREFIX + SESSION_KEY);
   removeStore(SESSION_KEY);
 }
 
 export function getCurrentUser(): User | null {
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + SESSION_KEY);
-    return raw ? (JSON.parse(raw) as User) : null;
+    const sessionKey = STORAGE_PREFIX + SESSION_KEY;
+    const raw = sessionStorage.getItem(sessionKey) ?? localStorage.getItem(sessionKey);
+    if (!raw) return null;
+
+    const session = JSON.parse(raw) as string | { id?: string } | null;
+    const userId = typeof session === 'string' ? session : session?.id;
+    return getUsers().find((user) => user.id === userId) ?? null;
   } catch {
     return null;
   }

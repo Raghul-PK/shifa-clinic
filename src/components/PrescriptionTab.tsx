@@ -146,7 +146,8 @@ export function PrescriptionTab({
           : [createEmptyRow()],
   }));
   const [activeDrugRowId, setActiveDrugRowId] = useState<string | null>(null);
-  const [includeClinicalNotes, setIncludeClinicalNotes] = useState(false);
+  const [includeNotesInHandout, setIncludeNotesInHandout] = useState(false);
+  const includeClinicalNotes = !readOnly && includeNotesInHandout;
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -622,22 +623,23 @@ export function PrescriptionTab({
           </div>
         </div>
 
-        {/* Optional Clinical Notes in Printout Toggle */}
-        <div className="print-options-bar">
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={includeClinicalNotes}
-              onChange={(e) => setIncludeClinicalNotes(e.target.checked)}
-            />
-            <span>
-              <strong>Include Clinical Notes &amp; Vitals in Printout / Handout</strong>{' '}
-              <span className="muted small-text">
-                (Optional — off by default; enable only when patient requests full details)
+        {!readOnly && (
+          <div className="print-options-bar">
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={includeClinicalNotes}
+                onChange={(e) => setIncludeNotesInHandout(e.target.checked)}
+              />
+              <span>
+                <strong>Include Clinical Notes &amp; Vitals in Printout / Handout</strong>{' '}
+                <span className="muted small-text">
+                  (Optional — off by default; enable only when patient requests full details)
+                </span>
               </span>
-            </span>
-          </label>
-        </div>
+            </label>
+          </div>
+        )}
 
         {/* Save & Patient Handout Actions */}
         <div className="share-bar">
@@ -735,14 +737,16 @@ export function PrescriptionTab({
               />
             </div>
             <div className="modal-footer preview-modal-footer">
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={includeClinicalNotes}
-                  onChange={(e) => setIncludeClinicalNotes(e.target.checked)}
-                />
-                <span>Include Clinical Notes &amp; Vitals</span>
-              </label>
+              {!readOnly && (
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={includeClinicalNotes}
+                    onChange={(e) => setIncludeNotesInHandout(e.target.checked)}
+                  />
+                  <span>Include Clinical Notes &amp; Vitals</span>
+                </label>
+              )}
               <div className="header-actions">
                 <button
                   type="button"

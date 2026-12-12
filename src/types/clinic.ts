@@ -99,25 +99,3 @@ export interface ReviewDueItem {
   reviewDate: string; // YYYY-MM-DD
   reviewInvestigations: string;
 }
-
-export type ReportCategory =
-  | 'MRI'
-  | 'CT / X-Ray'
-  | 'Ultrasound'
-  | 'Lab Report'
-  | 'ECG'
-  | 'Other';
-
-export interface PatientReport {
-  id: string;
-  patientId: string;
-  title: string;
-  category: ReportCategory;
-  reportDate: string; // YYYY-MM-DD
-  fileName: string;
-  mimeType: string;
-  fileSize: number;
-  notes: string;
-  uploadedBy: string;
-  uploadedAt: string;
-}

@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   Check,
   FileText,
-  FolderOpen,
   MapPin,
   Phone,
   Pill,
@@ -13,7 +12,6 @@ import {
 import { ClinicalNotesTab } from '../components/ClinicalNotesTab';
 import { PrescriptionTab } from '../components/PrescriptionTab';
 import { PreviousVisitsSection } from '../components/PreviousVisitsSection';
-import { ReportsFolder } from '../components/ReportsFolder';
 import { VitalsTab } from '../components/VitalsTab';
 import { listDoctors } from '../services/authService';
 import {
@@ -23,7 +21,6 @@ import {
   listDrugCatalog,
 } from '../services/catalogService';
 import { getPatientById } from '../services/patientService';
-import { listPatientReports } from '../services/reportService';
 import {
   getPreviousVisits,
   getVisitById,
@@ -41,7 +38,7 @@ import type {
   Vitals,
 } from '../types/clinic';
 
-type VisitTab = 'vitals' | 'notes' | 'prescription' | 'reports';
+type VisitTab = 'vitals' | 'notes' | 'prescription';
 
 interface PatientVisitPageProps {
   visitId: string;
@@ -54,6 +51,7 @@ export function PatientVisitPage({
   currentUser,
   onBack,
 }: PatientVisitPageProps) {
+  const isFrontDesk = currentUser.role === 'frontdesk';
   const [activeTab, setActiveTab] = useState<VisitTab>('vitals');
   const [visit, setVisit] = useState<Visit | null>(null);
   const [patient, setPatient] = useState<Patient | null>(null);
@@ -61,7 +59,6 @@ export function PatientVisitPage({
   const [diagnosesCatalog, setDiagnosesCatalog] = useState<string[]>([]);
   const [drugCatalog, setDrugCatalog] = useState<DrugCatalogEntry[]>([]);
   const [doctors, setDoctors] = useState<User[]>([]);
-  const [reportsCount, setReportsCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -72,12 +69,11 @@ export function PatientVisitPage({
       try {
         const v = await getVisitById(visitId);
         if (!v || !active) return;
-        const [p, prev, diags, drugs, reps, docList] = await Promise.all([
+        const [p, prev, diags, drugs, docList] = await Promise.all([
           getPatientById(v.patientId),
           getPreviousVisits(v.patientId, v.id),
-          listDiagnoses(),
-          listDrugCatalog(),
-          listPatientReports(v.patientId),
+          isFrontDesk ? [] : listDiagnoses(),
+          isFrontDesk ? [] : listDrugCatalog(),
           listDoctors(),
         ]);
         if (!active) return;
@@ -86,7 +82,6 @@ export function PatientVisitPage({
         setPreviousVisits(prev);
         setDiagnosesCatalog(diags);
         setDrugCatalog(drugs);
-        setReportsCount(reps.length);
         setDoctors(docList);
       } finally {
         if (active) setLoading(false);
@@ -96,7 +91,7 @@ export function PatientVisitPage({
     return () => {
       active = false;
     };
-  }, [visitId]);
+  }, [visitId, isFrontDesk]);
 
   async function handleSaveVitals(vitals: Vitals) {
     if (!visit) return;
@@ -154,7 +149,7 @@ export function PatientVisitPage({
         <div className="card empty-state">
           <p>Visit not found.</p>
           <button type="button" className="btn btn-primary btn-sm" onClick={onBack}>
-            Back to Today&apos;s Appointments
+            Back to Appointments
           </button>
         </div>
       </main>
@@ -183,7 +178,6 @@ export function PatientVisitPage({
     previousVisits.find((pv) => pv.prescription.items.length > 0)?.prescription ??
     null;
 
-  const isClinicalReadOnly = currentUser.role === 'frontdesk';
   const assignedDoctor = doctors.find((d) => d.displayName === visit.doctorName);
 
   return (
@@ -192,7 +186,7 @@ export function PatientVisitPage({
       <div className="visit-nav-row no-print">
         <button type="button" className="back-link-btn" onClick={onBack}>
           <ArrowLeft size={16} />
-          <span>Back to Today&apos;s Appointments</span>
+          <span>Back to Appointments</span>
         </button>
       </div>
 
@@ -251,19 +245,21 @@ export function PatientVisitPage({
           )}
         </button>
 
-        <button
-          type="button"
-          className={`visit-tab ${activeTab === 'notes' ? 'active' : ''}`}
-          onClick={() => setActiveTab('notes')}
-        >
-          <FileText size={16} />
-          <span>Clinical Notes</span>
-          {hasNotes && (
-            <span className="tab-done-dot" title="Clinical notes saved">
-              <Check size={12} />
-            </span>
-          )}
-        </button>
+        {!isFrontDesk && (
+          <button
+            type="button"
+            className={`visit-tab ${activeTab === 'notes' ? 'active' : ''}`}
+            onClick={() => setActiveTab('notes')}
+          >
+            <FileText size={16} />
+            <span>Clinical Notes</span>
+            {hasNotes && (
+              <span className="tab-done-dot" title="Clinical notes saved">
+                <Check size={12} />
+              </span>
+            )}
+          </button>
+        )}
 
         <button
           type="button"
@@ -278,18 +274,6 @@ export function PatientVisitPage({
             </span>
           )}
         </button>
-
-        <button
-          type="button"
-          className={`visit-tab ${activeTab === 'reports' ? 'active' : ''}`}
-          onClick={() => setActiveTab('reports')}
-        >
-          <FolderOpen size={16} />
-          <span>Reports &amp; Scans</span>
-          {reportsCount > 0 && (
-            <span className="segment-count tabular">{reportsCount}</span>
-          )}
-        </button>
       </nav>
 
       {/* Active Tab Content */}
@@ -297,15 +281,14 @@ export function PatientVisitPage({
         <VitalsTab
           initialVitals={visit.vitals}
           onSave={handleSaveVitals}
-          onNextTab={() => setActiveTab('notes')}
+          onNextTab={isFrontDesk ? undefined : () => setActiveTab('notes')}
         />
       )}
 
-      {activeTab === 'notes' && (
+      {!isFrontDesk && activeTab === 'notes' && (
         <ClinicalNotesTab
           initialNotes={visit.clinicalNotes}
           savedDiagnosesCatalog={diagnosesCatalog}
-          readOnly={isClinicalReadOnly}
           onAddDiagnosisToCatalog={handleAddDiagnosis}
           onSave={handleSaveNotes}
           onNextTab={() => setActiveTab('prescription')}
@@ -320,22 +303,17 @@ export function PatientVisitPage({
           drugCatalog={drugCatalog}
           doctorQualification={assignedDoctor?.qualification}
           doctorSpecialization={assignedDoctor?.specialization}
-          readOnly={isClinicalReadOnly}
+          readOnly={isFrontDesk}
           onAddDrugToCatalog={handleAddDrug}
           onSave={handleSavePrescription}
         />
       )}
 
-      {activeTab === 'reports' && (
-        <ReportsFolder
-          patientId={patient.id}
-          uploadedBy={currentUser.displayName}
-          onCountChange={setReportsCount}
-        />
-      )}
-
       {/* Always visible beneath Vitals, Clinical Notes, and Prescription */}
-      <PreviousVisitsSection previousVisits={previousVisits} />
+      <PreviousVisitsSection
+        previousVisits={previousVisits}
+        showClinicalNotes={!isFrontDesk}
+      />
     </main>
   );
 }

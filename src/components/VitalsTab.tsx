@@ -1,23 +1,21 @@
 import { useEffect, useState } from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  HeartPulse,
-  Ruler,
-  Save,
-  Scale,
-  Thermometer,
-  Wind,
-} from 'lucide-react';
+import { ArrowRight, CheckCircle2, Save } from 'lucide-react';
 import type { Vitals } from '../types/clinic';
 
 interface VitalsTabProps {
   initialVitals: Vitals;
   onSave: (vitals: Vitals) => Promise<void>;
-  onNextTab: () => void;
+  onNextTab?: () => void;
 }
+
+const vitalFields = [
+  { key: 'bp', label: 'Blood Pressure (BP)', unit: 'mmHg', example: '120/80' },
+  { key: 'pulse', label: 'Pulse Rate', unit: 'bpm', example: '76' },
+  { key: 'temperature', label: 'Temperature', unit: '°F', example: '98.6' },
+  { key: 'spo2', label: 'SpO₂ (Oxygen Saturation)', unit: '%', example: '99' },
+  { key: 'weight', label: 'Weight', unit: 'kg', example: '65' },
+  { key: 'height', label: 'Height', unit: 'cm', example: '165' },
+] as const;
 
 function computeBmi(weightKg?: string, heightCm?: string): string {
   const w = parseFloat(weightKg ?? '');
@@ -48,10 +46,12 @@ export function VitalsTab({ initialVitals, onSave, onNextTab }: VitalsTabProps) 
     setForm(initialVitals);
   }, [initialVitals]);
 
-  function handleWeightOrHeightChange(field: 'weight' | 'height', value: string) {
+  function updateVital(field: Exclude<keyof Vitals, 'bmi'>, value: string) {
     setForm((prev) => {
       const next = { ...prev, [field]: value };
-      next.bmi = computeBmi(next.weight, next.height);
+      if (field === 'weight' || field === 'height') {
+        next.bmi = computeBmi(next.weight, next.height);
+      }
       return next;
     });
   }
@@ -66,7 +66,7 @@ export function VitalsTab({ initialVitals, onSave, onNextTab }: VitalsTabProps) 
       });
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 2500);
-      if (goNext) onNextTab();
+      if (goNext) onNextTab?.();
     } finally {
       setSaving(false);
     }
@@ -78,12 +78,7 @@ export function VitalsTab({ initialVitals, onSave, onNextTab }: VitalsTabProps) 
     <div className="tab-panel">
       <div className="card">
         <div className="card-header">
-          <div>
-            <h2>Patient Vitals</h2>
-            <p className="muted">
-              Record today&apos;s vital signs, anthropometry (auto-BMI), and allergies.
-            </p>
-          </div>
+          <h2 id="patient-vitals-title">Patient Vitals</h2>
           {savedNotice && (
             <span className="save-toast">
               <CheckCircle2 size={15} /> Vitals saved
@@ -91,171 +86,95 @@ export function VitalsTab({ initialVitals, onSave, onNextTab }: VitalsTabProps) 
           )}
         </div>
 
-        <div className="vitals-grid">
-          <div className="vital-card">
-            <label htmlFor="vital-bp" className="vital-label">
-              <Activity size={16} className="icon-teal" />
-              <span>Blood Pressure (BP)</span>
-            </label>
-            <div className="input-with-unit">
-              <input
-                id="vital-bp"
-                type="text"
-                placeholder="e.g. 120/80"
-                value={form.bp}
-                onChange={(e) => setForm({ ...form, bp: e.target.value })}
-              />
-              <span className="unit-tag">mmHg</span>
-            </div>
-          </div>
-
-          <div className="vital-card">
-            <label htmlFor="vital-pulse" className="vital-label">
-              <HeartPulse size={16} className="icon-teal" />
-              <span>Pulse Rate</span>
-            </label>
-            <div className="input-with-unit">
-              <input
-                id="vital-pulse"
-                type="text"
-                placeholder="e.g. 76"
-                value={form.pulse}
-                onChange={(e) => setForm({ ...form, pulse: e.target.value })}
-              />
-              <span className="unit-tag">bpm</span>
-            </div>
-          </div>
-
-          <div className="vital-card">
-            <label htmlFor="vital-temp" className="vital-label">
-              <Thermometer size={16} className="icon-teal" />
-              <span>Temperature</span>
-            </label>
-            <div className="input-with-unit">
-              <input
-                id="vital-temp"
-                type="text"
-                placeholder="e.g. 98.6"
-                value={form.temperature}
-                onChange={(e) => setForm({ ...form, temperature: e.target.value })}
-              />
-              <span className="unit-tag">°F</span>
-            </div>
-          </div>
-
-          <div className="vital-card">
-            <label htmlFor="vital-spo2" className="vital-label">
-              <Wind size={16} className="icon-teal" />
-              <span>SpO2 (Oxygen Saturation)</span>
-            </label>
-            <div className="input-with-unit">
-              <input
-                id="vital-spo2"
-                type="text"
-                placeholder="e.g. 99"
-                value={form.spo2}
-                onChange={(e) => setForm({ ...form, spo2: e.target.value })}
-              />
-              <span className="unit-tag">%</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Weight, Height & Auto-Calculated BMI */}
-        <div className="vitals-bmi-grid">
-          <div className="vital-card">
-            <label htmlFor="vital-weight" className="vital-label">
-              <Scale size={16} className="icon-teal" />
-              <span>Weight</span>
-            </label>
-            <div className="input-with-unit">
-              <input
-                id="vital-weight"
-                type="number"
-                step="0.1"
-                min="0"
-                placeholder="e.g. 65"
-                value={form.weight ?? ''}
-                onChange={(e) => handleWeightOrHeightChange('weight', e.target.value)}
-              />
-              <span className="unit-tag">kg</span>
-            </div>
-          </div>
-
-          <div className="vital-card">
-            <label htmlFor="vital-height" className="vital-label">
-              <Ruler size={16} className="icon-teal" />
-              <span>Height</span>
-            </label>
-            <div className="input-with-unit">
-              <input
-                id="vital-height"
-                type="number"
-                step="0.1"
-                min="0"
-                placeholder="e.g. 165"
-                value={form.height ?? ''}
-                onChange={(e) => handleWeightOrHeightChange('height', e.target.value)}
-              />
-              <span className="unit-tag">cm</span>
-            </div>
-          </div>
-
-          <div className="vital-card bmi-card">
-            <div className="vital-label bmi-header-row">
-              <span>BMI (Auto)</span>
-              {bmiCategory && (
-                <span className={bmiCategory.className}>{bmiCategory.label}</span>
-              )}
-            </div>
-            <div className="input-with-unit">
-              <input
-                id="vital-bmi"
-                type="text"
-                readOnly
-                placeholder="Auto"
-                value={form.bmi ?? ''}
-                aria-label="Body Mass Index"
-              />
-              <span className="unit-tag">kg/m²</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="allergy-box">
-          <label htmlFor="vital-allergies" className="vital-label allergy-label">
-            <AlertTriangle size={16} />
-            <span>Allergies</span>
-          </label>
-          <input
-            id="vital-allergies"
-            type="text"
-            className="input-full"
-            placeholder="e.g. Penicillin, Sulfa drugs, Peanuts, or None known"
-            value={form.allergies}
-            onChange={(e) => setForm({ ...form, allergies: e.target.value })}
-          />
-        </div>
+        <table className="vitals-table" aria-labelledby="patient-vitals-title">
+          <thead>
+            <tr>
+              <th scope="col">Measurement</th>
+              <th scope="col">Value</th>
+              <th scope="col">Unit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {vitalFields.map(({ key, label, unit, example }) => {
+              const isDimension = key === 'weight' || key === 'height';
+              return (
+                <tr key={key}>
+                  <th scope="row">
+                    <label htmlFor={`vital-${key}`}>{label}</label>
+                  </th>
+                  <td className="vital-entry">
+                    <input
+                      id={`vital-${key}`}
+                      type={isDimension ? 'number' : 'text'}
+                      inputMode={key === 'bp' ? 'text' : 'decimal'}
+                      min={isDimension ? 0 : undefined}
+                      step={isDimension ? '0.1' : undefined}
+                      placeholder={`e.g. ${example}`}
+                      value={form[key] ?? ''}
+                      aria-describedby={`vital-unit-${key}`}
+                      onChange={(event) => updateVital(key, event.target.value)}
+                    />
+                  </td>
+                  <td id={`vital-unit-${key}`} className="vital-unit">{unit}</td>
+                </tr>
+              );
+            })}
+            <tr>
+              <th scope="row" id="vital-bmi-label">BMI (Auto)</th>
+              <td className="vital-computed-cell">
+                <div className="vital-computed-value">
+                  <output
+                    htmlFor="vital-weight vital-height"
+                    aria-labelledby="vital-bmi-label"
+                    aria-describedby="vital-unit-bmi"
+                  >
+                    {form.bmi || '—'}
+                  </output>
+                  {bmiCategory && (
+                    <span className={bmiCategory.className}>{bmiCategory.label}</span>
+                  )}
+                </div>
+              </td>
+              <td id="vital-unit-bmi" className="vital-unit">kg/m²</td>
+            </tr>
+            <tr>
+              <th scope="row" className="vital-allergy-label">
+                <label htmlFor="vital-allergies">Allergies</label>
+              </th>
+              <td className="vital-entry" colSpan={2}>
+                <input
+                  id="vital-allergies"
+                  type="text"
+                  placeholder="e.g. Penicillin or None known"
+                  value={form.allergies}
+                  onChange={(event) => updateVital('allergies', event.target.value)}
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
         <div className="form-actions">
           <button
             type="button"
-            className="btn btn-secondary"
+            className={onNextTab ? 'btn btn-secondary' : 'btn btn-primary'}
             disabled={saving}
             onClick={() => handleSave(false)}
           >
             <Save size={16} />
             <span>{saving ? 'Saving...' : 'Save Vitals'}</span>
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={saving}
-            onClick={() => handleSave(true)}
-          >
-            <span>Save &amp; Go to Clinical Notes</span>
-            <ArrowRight size={16} />
-          </button>
+          {onNextTab && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={saving}
+              onClick={() => handleSave(true)}
+            >
+              <span>Save &amp; Go to Clinical Notes</span>
+              <ArrowRight size={16} />
+            </button>
+          )}
         </div>
       </div>
     </div>

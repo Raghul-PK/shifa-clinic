@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   CalendarPlus,
-  FolderOpen,
   History,
   MapPin,
   Phone,
@@ -11,7 +10,6 @@ import {
   X,
 } from 'lucide-react';
 import { PreviousVisitsSection } from '../components/PreviousVisitsSection';
-import { ReportsFolder } from '../components/ReportsFolder';
 import { getTodayDateStr } from '../data/seedData';
 import { listPatients } from '../services/patientService';
 import {
@@ -43,18 +41,11 @@ export function PatientsPage({
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [bookingPatient, setBookingPatient] = useState<Patient | null>(null);
   const [historyPatient, setHistoryPatient] = useState<Patient | null>(null);
-  const [historyModalTab, setHistoryModalTab] = useState<'visits' | 'reports'>(
-    'visits'
-  );
   const [historyVisits, setHistoryVisits] = useState<Visit[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  async function openPatientDrawer(
-    patient: Patient,
-    initialTab: 'visits' | 'reports' = 'visits'
-  ) {
+  async function openPatientDrawer(patient: Patient) {
     setHistoryPatient(patient);
-    setHistoryModalTab(initialTab);
     setHistoryLoading(true);
     try {
       const visits = await getPreviousVisits(patient.id);
@@ -65,6 +56,7 @@ export function PatientsPage({
   }
 
   const isDoctor = currentUser.role === 'doctor';
+  const isFrontDesk = currentUser.role === 'frontdesk';
 
   async function loadPatients() {
     setLoading(true);
@@ -130,7 +122,7 @@ export function PatientsPage({
           <p className="muted">
             {isDoctor
               ? `Showing patients assigned to ${currentUser.displayName}.`
-              : 'All registered SHIFA CLINIC patients — search, review history & scans, or book an appointment.'}
+              : 'Search registered patients, view previous visits, or book an appointment.'}
           </p>
         </div>
 
@@ -201,8 +193,8 @@ export function PatientsPage({
                         <button
                           type="button"
                           className="link-btn"
-                          onClick={() => void openPatientDrawer(p, 'visits')}
-                          title="View patient's visit history & reports"
+                          onClick={() => void openPatientDrawer(p)}
+                          title="View visit history"
                         >
                           {p.name}
                         </button>
@@ -232,18 +224,10 @@ export function PatientsPage({
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            onClick={() => void openPatientDrawer(p, 'visits')}
+                            onClick={() => void openPatientDrawer(p)}
                           >
                             <History size={14} />
                             <span>Visits</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => void openPatientDrawer(p, 'reports')}
-                          >
-                            <FolderOpen size={14} />
-                            <span>Reports</span>
                           </button>
                           <button
                             type="button"
@@ -316,41 +300,12 @@ export function PatientsPage({
             </div>
 
             <div className="modal-body">
-              <div className="modal-subtabs">
-                <div className="segment-tabs" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={historyModalTab === 'visits'}
-                    className={`segment-tab ${historyModalTab === 'visits' ? 'active' : ''}`}
-                    onClick={() => setHistoryModalTab('visits')}
-                  >
-                    <History size={14} />
-                    <span>Previous Visits</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={historyModalTab === 'reports'}
-                    className={`segment-tab ${historyModalTab === 'reports' ? 'active' : ''}`}
-                    onClick={() => setHistoryModalTab('reports')}
-                  >
-                    <FolderOpen size={14} />
-                    <span>Reports &amp; Scans</span>
-                  </button>
-                </div>
-              </div>
-
-              {historyModalTab === 'visits' ? (
-                historyLoading ? (
-                  <div className="empty-state">Loading visit history...</div>
-                ) : (
-                  <PreviousVisitsSection previousVisits={historyVisits} />
-                )
+              {historyLoading ? (
+                <div className="empty-state">Loading visit history...</div>
               ) : (
-                <ReportsFolder
-                  patientId={historyPatient.id}
-                  uploadedBy={currentUser.displayName}
+                <PreviousVisitsSection
+                  previousVisits={historyVisits}
+                  showClinicalNotes={!isFrontDesk}
                 />
               )}
             </div>

@@ -12,11 +12,13 @@ export function App() {
   const [user, setUser] = useState<User | null>(() => getCurrentUser());
   const [activePage, setActivePage] = useState<MainPage>('appointments');
   const [activeVisitId, setActiveVisitId] = useState<string | null>(null);
+  const [appointmentDate, setAppointmentDate] = useState('');
 
   async function handleLogout() {
     await logout();
     setActiveVisitId(null);
     setActivePage('appointments');
+    setAppointmentDate('');
     setUser(null);
   }
 
@@ -55,6 +57,8 @@ export function App() {
       ) : (
         <DashboardPage
           currentUser={user}
+          appointmentDate={appointmentDate}
+          onAppointmentDateChange={setAppointmentDate}
           onOpenVisit={(visitId) => setActiveVisitId(visitId)}
         />
       )}

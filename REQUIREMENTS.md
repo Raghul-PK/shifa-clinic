@@ -20,7 +20,7 @@
   - **Dr. Akka** (`akka`) — Doctor (sees only patients, appointments, and reviews assigned to Dr. Akka; full clinical editing)
   - **Dr. Anna** (`anna`) — Doctor (sees only patients, appointments, and reviews assigned to Dr. Anna; full clinical editing)
   - **Dr. Annaka** (`annaka`) — Doctor (sees only patients, appointments, and reviews assigned to Dr. Annaka; full clinical editing)
-  - **Front Desk / Admin** (`frontdesk`) — Unified admin & front desk account: sees full clinic list across all doctors, manages Doctors, registers patients, books appointments, reassigns doctors, and edits **Vitals**; **Clinical Notes** and **Prescription** are **read-only** (can still preview/print/share prescriptions).
+  - **Front Desk / Admin** (`frontdesk`) — Unified admin & front desk account: sees full clinic list across all doctors, manages Doctors, registers patients, books appointments, reassigns doctors, and edits **Vitals**; can view, preview, print, and share **Prescription** handouts without editing them. Clinical Notes are restricted to clinical staff. Previous visits show vitals and prescriptions.
 - Patient records and visits are **shared across doctors** in the clinic.
 
 ---
@@ -30,7 +30,7 @@
 ### 3.1 Home Page (Appointments) & Patients DB
 - Shown immediately after login, with top navigation switching between **Appointments** and **Patients DB**.
 - **Appointments View:**
-  - Displays **Today's Appointments** and **Upcoming Appointments** (booked for future dates) with **OP Number**, **Patient Name**, assigned doctor, optional time slot, and visit status (`Waiting`, `Vitals Done`, `Completed`).
+  - Defaults to **Today's Appointments**. The **Appointment date** picker shows bookings and scheduled reviews for the chosen date. The appointment list includes **OP Number**, **Patient Name**, assigned doctor, optional time slot, and visit status (`Waiting`, `Vitals Done`, `Completed`).
   - Automatically lists patients with a **Review Date** (from their previous prescription) in a distinct **Review** section directly beneath the booked appointments, showing investigations to bring; clicking a review row opens **Vitals** while keeping them in the Review section until explicitly moved via **Move to Appointments**.
   - Clicking a patient opens their visit directly on the **Vitals** tab.
   - **Book Appointment** button lets staff pick any existing patient from the Patients DB (or jump to Register New Patient), pick a date, optional time, and consulting doctor.
@@ -62,7 +62,7 @@
   4. **Investigations (Done Outside)** — separate field to document lab/scan investigations done outside
   5. **Diagnosis** — click to pick saved diagnoses or type a new diagnosis and save it to the shared list (multi-select)
   6. **Treatment Plan**
-- **Previous Visits History:** Collapsible timeline displayed beneath all visit tabs (Vitals, Clinical Notes, Prescription, Reports & Scans) and also viewable from the Patients directory.
+- **Previous Visits History:** Collapsible timeline displayed beneath all visit tabs (Vitals, Clinical Notes, Prescription) and also viewable from the Patients directory.
 
 ### 3.5 Prescription Page (Tab 3 of Patient Visit)
 - **Repeat Previous Prescription:** One-click button to copy medications from the patient's most recent previous visit into the current prescription.
@@ -81,14 +81,6 @@
   - Uses the official **Shifa Clinic (`KARICODE, KOLLAM - 5`)** letterhead format and logo (two wavy steel-blue ribbons framing a terracotta-red medical cross) with doctor name, qualification, and role.
   - **Default Privacy Scope:** ONLY the **Prescription** (Brand Name with `(Generic Name)` underneath), **Review Date**, and **Investigations at Review** are printed/shared.
   - **Optional Clinical Notes Toggle:** Off by default; if the patient requests full details, the doctor can check **"Include Clinical Notes & Vitals in Printout / Handout"** to include the clinical summary in Preview, Print, WhatsApp, and Email.
-
-### 3.6 Reports & Scans Folder + Viewer
-- Available as a **Reports & Scans** tab inside each patient visit AND directly from the **Patients DB** row (**Reports** button).
-- Organizes uploaded files into folders: **MRI**, **CT / X-Ray**, **Ultrasound**, **Lab Report**, **ECG**, and **Other** (with report date and optional clinical findings notes).
-- Built-in viewer modal:
-  - **Images (JPG/PNG/WebP):** dark viewing canvas with Zoom In/Out, Rotate 90°, Reset, Open in New Tab, and Download.
-  - **PDFs:** inline PDF viewer with Open in New Tab and Download.
-- Phase 1 stores files locally in **IndexedDB** (`src/services/reportService.ts`) to support large scans/PDFs beyond `localStorage` limits; Phase 2 swaps this service to cloud object storage (e.g., Supabase Storage).
 
 ---
 

@@ -33,8 +33,7 @@ Hospital_Management_Software/
     │   ├── authService.ts       # Login, logout, current session
     │   ├── patientService.ts    # Patient CRUD, OP number generation, search
     │   ├── visitService.ts          # Today's appointments, visit CRUD, previous visits lookup
-    │   ├── catalogService.ts        # Shared saved Diagnoses & Common Drugs lists
-    │   └── reportService.ts         # Patient MRI/Scan/PDF storage via IndexedDB (Phase 1)
+    │   └── catalogService.ts        # Shared saved Diagnoses & Common Drugs lists
     ├── utils/
     │   └── sharePrescription.ts     # Formats patient-only handout text + WhatsApp/Email URLs
     ├── components/
@@ -44,12 +43,11 @@ Hospital_Management_Software/
     │   ├── ClinicalNotesTab.tsx     # Comorbidities, Complaints, Exam, Outside Labs, Diagnosis, Plan
     │   ├── PrescriptionTab.tsx      # 7-column Rx table (Brand/Generic/Dose/Freq/Dur/Qty/Remarks) + optional notes toggle
     │   ├── PrescriptionPrint.tsx    # Official Shifa Clinic Karicode letterhead printout (Brand + (Generic), optional clinical summary)
-    │   ├── PreviousVisitsSection.tsx# Collapsible previous visits timeline shown beneath all visit tabs
-    │   └── ReportsFolder.tsx        # MRI/Scan/Lab folder, upload form, Image/PDF viewer modal
+    │   └── PreviousVisitsSection.tsx# Collapsible previous visits timeline shown beneath all visit tabs
     ├── pages/
     │   ├── LoginPage.tsx            # Username & password login screen
     │   ├── DashboardPage.tsx        # Today's & Upcoming Appointments + quick search
-    │   ├── PatientsPage.tsx         # Full searchable Patients table + history/reports/booking
+    │   ├── PatientsPage.tsx         # Full searchable Patients table + history and booking
     │   ├── DoctorsPage.tsx          # Admin/Front Desk Doctors directory + add/remove doctor
     │   ├── BookAppointmentModal.tsx # Book appointment from Patients DB (date, time, doctor)
     │   ├── RegisterPatientModal.tsx # Patient registration form modal

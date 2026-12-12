@@ -11,10 +11,12 @@ import { formatDisplayDate } from '../utils/sharePrescription';
 
 interface PreviousVisitsSectionProps {
   previousVisits: Visit[];
+  showClinicalNotes: boolean;
 }
 
 export function PreviousVisitsSection({
   previousVisits,
+  showClinicalNotes,
 }: PreviousVisitsSectionProps) {
   // Expand only the most recent previous visit by default; older ones stay compact
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() =>
@@ -58,7 +60,9 @@ export function PreviousVisitsSection({
           <div>
             <h2>Previous Visits ({previousVisits.length})</h2>
             <p className="muted">
-              Click any past visit to expand or collapse vitals, notes, and prescriptions.
+              {showClinicalNotes
+                ? 'Click any past visit to expand or collapse vitals, notes, and prescriptions.'
+                : 'Click any past visit to expand or collapse vitals and prescriptions.'}
             </p>
           </div>
         </div>
@@ -84,10 +88,10 @@ export function PreviousVisitsSection({
           {previousVisits.map((pv) => {
             const isOpen = expandedIds.has(pv.id);
             const medCount = pv.prescription.items.length;
-            const diagSummary =
-              pv.clinicalNotes.diagnoses.length > 0
-                ? pv.clinicalNotes.diagnoses.join(', ')
-                : pv.clinicalNotes.complaints.trim().slice(0, 60);
+            const diagSummary = showClinicalNotes
+              ? pv.clinicalNotes.diagnoses.join(', ') ||
+                pv.clinicalNotes.complaints.trim().slice(0, 60)
+              : '';
 
             return (
               <article
@@ -156,55 +160,59 @@ export function PreviousVisitsSection({
                     )}
 
                     <div className="history-body">
-                      {pv.clinicalNotes.comorbidities && (
-                        <div>
-                          <span className="history-label">Comorbidities</span>
-                          <p>{pv.clinicalNotes.comorbidities}</p>
-                        </div>
-                      )}
+                      {showClinicalNotes && (
+                        <>
+                          {pv.clinicalNotes.comorbidities && (
+                            <div>
+                              <span className="history-label">Comorbidities</span>
+                              <p>{pv.clinicalNotes.comorbidities}</p>
+                            </div>
+                          )}
 
-                      <div>
-                        <span className="history-label">Complaints</span>
-                        <p>{pv.clinicalNotes.complaints || '—'}</p>
-                      </div>
-
-                      {pv.clinicalNotes.examinationFindings && (
-                        <div>
-                          <span className="history-label">
-                            Examination Findings
-                          </span>
-                          <p>{pv.clinicalNotes.examinationFindings}</p>
-                        </div>
-                      )}
-
-                      {pv.clinicalNotes.outsideInvestigations && (
-                        <div>
-                          <span className="history-label">
-                            Investigations (Done Outside)
-                          </span>
-                          <p>{pv.clinicalNotes.outsideInvestigations}</p>
-                        </div>
-                      )}
-
-                      <div>
-                        <span className="history-label">Diagnosis</span>
-                        {pv.clinicalNotes.diagnoses.length > 0 ? (
-                          <div className="chip-list compact">
-                            {pv.clinicalNotes.diagnoses.map((d) => (
-                              <span key={d} className="chip chip-soft">
-                                {d}
-                              </span>
-                            ))}
+                          <div>
+                            <span className="history-label">Complaints</span>
+                            <p>{pv.clinicalNotes.complaints || '—'}</p>
                           </div>
-                        ) : (
-                          <p>—</p>
-                        )}
-                      </div>
 
-                      <div>
-                        <span className="history-label">Plan</span>
-                        <p>{pv.clinicalNotes.plan || '—'}</p>
-                      </div>
+                          {pv.clinicalNotes.examinationFindings && (
+                            <div>
+                              <span className="history-label">
+                                Examination Findings
+                              </span>
+                              <p>{pv.clinicalNotes.examinationFindings}</p>
+                            </div>
+                          )}
+
+                          {pv.clinicalNotes.outsideInvestigations && (
+                            <div>
+                              <span className="history-label">
+                                Investigations (Done Outside)
+                              </span>
+                              <p>{pv.clinicalNotes.outsideInvestigations}</p>
+                            </div>
+                          )}
+
+                          <div>
+                            <span className="history-label">Diagnosis</span>
+                            {pv.clinicalNotes.diagnoses.length > 0 ? (
+                              <div className="chip-list compact">
+                                {pv.clinicalNotes.diagnoses.map((d) => (
+                                  <span key={d} className="chip chip-soft">
+                                    {d}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <p>—</p>
+                            )}
+                          </div>
+
+                          <div>
+                            <span className="history-label">Plan</span>
+                            <p>{pv.clinicalNotes.plan || '—'}</p>
+                          </div>
+                        </>
+                      )}
 
                       {medCount > 0 && (
                         <div>

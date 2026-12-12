@@ -1,3 +1,6 @@
+import { where } from 'firebase/firestore';
+import { firestore } from './firebase';
+import { emptyNotes, readCloudHistory, readCloudVisit, readCloudVisits, writeCloudNotes, writeCloudVisit } from './firebaseVisits';
 import { createSeedVisits, getTodayDateStr } from '../data/seedData';
 import type {
   AppointmentItem,
@@ -9,7 +12,7 @@ import type {
   Vitals,
 } from '../types/clinic';
 import { getCurrentUser } from './authService';
-import { listPatients } from './patientService';
+import { getPatientById, listPatients } from './patientService';
 import { generateId, readStore, writeStore } from './storage';
 
 const VISITS_KEY = 'visits';
@@ -47,6 +50,7 @@ function restrictClinicalNotes(
 }
 
 export async function listAllVisits(): Promise<Visit[]> {
+  if (firestore) return readCloudVisits();
   const role = getCurrentUser()?.role ?? null;
   return loadStoredVisits().map((visit) => restrictClinicalNotes(visit, role));
 }
@@ -58,12 +62,25 @@ function requireClinicalEditingAccess(): void {
   }
 }
 
+async function getVisitPatients(visits: Visit[]) {
+  const patients = firestore
+    ? await Promise.all([...new Set(visits.map((visit) => visit.patientId))].map(getPatientById))
+    : await listPatients();
+  return new Map(patients.flatMap((patient) => patient ? [[patient.id, patient] as const] : []));
+}
+
 export async function getDueReviewsForDate(
   date: string,
   doctorFilter?: string
 ): Promise<ReviewDueItem[]> {
-  const [visits, patients] = await Promise.all([listAllVisits(), listPatients()]);
-  const patientMap = new Map(patients.map((p) => [p.id, p]));
+  const visits = firestore
+    ? await Promise.all([
+        readCloudVisits(where('visitDate', '==', date)),
+        readCloudVisits(where('prescription.reviewDate', '==', date)),
+      ]).then(([booked, sources]) =>
+        Array.from(new Map([...booked, ...sources].map((visit) => [visit.id, visit])).values()))
+    : await listAllVisits();
+  const patientMap = await getVisitPatients(visits);
 
   // Track regular (non-review) appointments so we don't duplicate patients already booked normally
   const regularBookedKeys = new Set(
@@ -114,8 +131,9 @@ export async function getAppointmentsForDate(
   date: string,
   doctorFilter?: string
 ): Promise<AppointmentItem[]> {
-  const [visits, patients] = await Promise.all([listAllVisits(), listPatients()]);
-  const patientMap = new Map(patients.map((p) => [p.id, p]));
+  const visits = firestore
+    ? await readCloudVisits(where('visitDate', '==', date))
+    : await listAllVisits();
 
   const dayVisits = visits
     .filter(
@@ -136,6 +154,7 @@ export async function getAppointmentsForDate(
       return a.createdAt.localeCompare(b.createdAt);
     });
 
+  const patientMap = await getVisitPatients(dayVisits);
   const results: AppointmentItem[] = [];
   for (const visit of dayVisits) {
     const patient = patientMap.get(visit.patientId);
@@ -158,7 +177,37 @@ export async function getLastVisitDatesByPatient(): Promise<Record<string, strin
   return map;
 }
 
+async function bookInFirestore(input: BookAppointmentInput, keepExisting = false): Promise<Visit> {
+  const id = `${input.patientId}_${input.visitDate}`;
+  const prior = await readCloudVisits(where('patientId', '==', input.patientId));
+  const previous = prior.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  return writeCloudVisit(id, (current) => {
+    if (current) {
+      return keepExisting ? current : {
+        ...current,
+        doctorName: input.doctorName,
+        appointmentTime: input.appointmentTime || current.appointmentTime,
+        isReview: input.isReview ?? current.isReview,
+      };
+    }
+    return {
+      id,
+      patientId: input.patientId,
+      visitDate: input.visitDate,
+      appointmentTime: input.appointmentTime || '',
+      isReview: input.isReview ?? false,
+      createdAt: new Date().toISOString(),
+      doctorName: input.doctorName,
+      status: 'waiting',
+      vitals: { bp: '', pulse: '', temperature: '', spo2: '', allergies: previous?.vitals.allergies ?? '' },
+      clinicalNotes: emptyNotes,
+      prescription: { items: [], reviewDate: '', reviewInvestigations: '' },
+    };
+  });
+}
+
 export async function bookAppointment(input: BookAppointmentInput): Promise<Visit> {
+  if (firestore) return bookInFirestore(input);
   const visits = loadStoredVisits();
 
   // If patient already has an appointment on that date, update time/doctor and return it
@@ -216,16 +265,20 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Visi
   return newVisit;
 }
 
-export async function getVisitById(visitId: string): Promise<Visit | null> {
+export async function getVisitById(visitId: string, includeNotes = false): Promise<Visit | null> {
+  if (firestore) return readCloudVisit(visitId, includeNotes);
   const visits = await listAllVisits();
   return visits.find((v) => v.id === visitId) ?? null;
 }
 
 export async function getPreviousVisits(
   patientId: string,
-  excludeVisitId?: string
+  excludeVisitId?: string,
+  includeNotes = false
 ): Promise<Visit[]> {
-  const visits = await listAllVisits();
+  const visits = firestore
+    ? await readCloudHistory(patientId, includeNotes, excludeVisitId)
+    : await listAllVisits();
   return visits
     .filter((v) => v.patientId === patientId && v.id !== excludeVisitId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -236,6 +289,7 @@ export async function addPatientToTodayAppointments(
   doctorName: string
 ): Promise<Visit> {
   const today = getTodayDateStr();
+  if (firestore) return bookInFirestore({ patientId, doctorName, visitDate: today }, true);
   const visits = loadStoredVisits();
 
   // If patient already has an appointment today, return it
@@ -285,6 +339,12 @@ async function updateVisit(
   visitId: string,
   updater: (visit: Visit) => Visit
 ): Promise<Visit> {
+  if (firestore) {
+    return writeCloudVisit(visitId, (current) => {
+      if (!current) throw new Error('Visit not found.');
+      return updater(current);
+    });
+  }
   const visits = loadStoredVisits();
   let updated: Visit | null = null;
   const next = visits.map((v) => {
@@ -313,7 +373,7 @@ export async function updateAppointmentTime(
 ): Promise<Visit> {
   return updateVisit(visitId, (v) => ({
     ...v,
-    appointmentTime: appointmentTime.trim() || undefined,
+    appointmentTime: appointmentTime.trim(),
   }));
 }
 
@@ -330,7 +390,7 @@ export async function updateAppointmentDoctor(
 export async function getPatientIdsForDoctor(
   doctorName: string
 ): Promise<Set<string>> {
-  const visits = await listAllVisits();
+  const visits = firestore ? await readCloudVisits(where('doctorName', '==', doctorName)) : await listAllVisits();
   const ids = new Set<string>();
   for (const v of visits) {
     if (v.doctorName === doctorName) {
@@ -345,6 +405,12 @@ export async function saveClinicalNotes(
   clinicalNotes: ClinicalNotes,
   doctorName?: string
 ): Promise<Visit> {
+  if (firestore) {
+    await writeCloudNotes(visitId, clinicalNotes);
+    const visit = await readCloudVisit(visitId, true);
+    if (!visit) throw new Error('Visit not found.');
+    return visit;
+  }
   requireClinicalEditingAccess();
   return updateVisit(visitId, (v) => ({
     ...v,
@@ -358,11 +424,12 @@ export async function savePrescription(
   prescription: Prescription,
   doctorName?: string
 ): Promise<Visit> {
-  requireClinicalEditingAccess();
-  return updateVisit(visitId, (v) => ({
+  if (!firestore) requireClinicalEditingAccess();
+  const updated = await updateVisit(visitId, (v) => ({
     ...v,
     prescription,
     doctorName: doctorName || v.doctorName,
     status: prescription.items.length > 0 ? 'completed' : v.status,
   }));
+  return firestore ? (await readCloudVisit(visitId, true)) ?? updated : updated;
 }

@@ -6,6 +6,7 @@ export interface User {
   password: string;
   displayName: string;
   role: UserRole;
+  admin?: boolean;
   specialization?: string;
   qualification?: string;
 }

@@ -17,9 +17,9 @@
 ## 2. User Accounts & Authentication
 - Users sign in with a **username and password** and can sign out.
 - Initial clinic accounts (local demo auth for Phase 1; cloud auth in Phase 2):
-  - **Dr. Akka** (`akka`) — Doctor (sees only patients, appointments, and reviews assigned to Dr. Akka; full clinical editing)
-  - **Dr. Anna** (`anna`) — Doctor (sees only patients, appointments, and reviews assigned to Dr. Anna; full clinical editing)
-  - **Dr. Annaka** (`annaka`) — Doctor (sees only patients, appointments, and reviews assigned to Dr. Annaka; full clinical editing)
+  - **Dr. Akka** (`akka`) — Doctor (sees only appointments and reviews assigned to Dr. Akka; full clinical editing)
+  - **Dr. Anna** (`anna`) — Doctor (sees only appointments and reviews assigned to Dr. Anna; full clinical editing)
+  - **Dr. Annaka** (`annaka`) — Doctor (sees only appointments and reviews assigned to Dr. Annaka; full clinical editing)
   - **Front Desk / Admin** (`frontdesk`) — Unified admin & front desk account: sees full clinic list across all doctors, manages Doctors, registers patients, books appointments, reassigns doctors, and edits **Vitals**; can view, preview, print, and share **Prescription** handouts without editing them. Clinical Notes are restricted to clinical staff. Previous visits show vitals and prescriptions.
 - Patient records and visits are **shared across doctors** in the clinic.
 
@@ -35,7 +35,7 @@
   - Clicking a patient opens their visit directly on the **Vitals** tab.
   - **Book Appointment** button lets staff pick any existing patient from the Patients DB (or jump to Register New Patient), pick a date, optional time, and consulting doctor.
 - **Patients DB View:**
-  - Full searchable directory of all registered clinic patients (OP Number, Name, Age/Sex, Phone, Address, Last Visit Date) with one-click **Book Appointment** and **Register New Patient** actions.
+  - Doctors and Front Desk can search the full directory of registered clinic patients (OP Number, Name, Age/Sex, Phone, Address, Last Visit Date) with one-click **Book Appointment** and **Register New Patient** actions.
 
 ### 3.2 Patient Registration
 - Captures:

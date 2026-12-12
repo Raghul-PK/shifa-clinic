@@ -67,11 +67,11 @@ export function PatientVisitPage({
       setLoading(true);
       setActiveTab('vitals'); // Always open on Vitals tab when clicking a patient
       try {
-        const v = await getVisitById(visitId);
+        const v = await getVisitById(visitId, !isFrontDesk);
         if (!v || !active) return;
         const [p, prev, diags, drugs, docList] = await Promise.all([
           getPatientById(v.patientId),
-          getPreviousVisits(v.patientId, v.id),
+          getPreviousVisits(v.patientId, v.id, !isFrontDesk),
           isFrontDesk ? [] : listDiagnoses(),
           isFrontDesk ? [] : listDrugCatalog(),
           listDoctors(),
@@ -96,7 +96,7 @@ export function PatientVisitPage({
   async function handleSaveVitals(vitals: Vitals) {
     if (!visit) return;
     const updated = await saveVitals(visit.id, vitals);
-    setVisit(updated);
+    setVisit((current) => current ? { ...updated, clinicalNotes: current.clinicalNotes } : updated);
   }
 
   async function handleSaveNotes(notes: ClinicalNotes) {

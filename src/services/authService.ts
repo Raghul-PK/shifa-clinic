@@ -1,3 +1,6 @@
+import { signOut } from 'firebase/auth';
+import { firebaseAuth } from './firebase';
+import { listCloudDoctors } from './staffService';
 import { SEED_USERS } from '../data/seedData';
 import type { User } from '../types/clinic';
 import { generateId, readStore, removeStore, STORAGE_PREFIX, writeStore } from './storage';
@@ -46,6 +49,7 @@ export async function login(
 }
 
 export async function logout(): Promise<void> {
+  if (firebaseAuth) return signOut(firebaseAuth);
   sessionStorage.removeItem(STORAGE_PREFIX + SESSION_KEY);
   removeStore(SESSION_KEY);
 }
@@ -65,6 +69,7 @@ export function getCurrentUser(): User | null {
 }
 
 export async function listDoctors(): Promise<User[]> {
+  if (firebaseAuth) return listCloudDoctors();
   return getUsers().filter((u) => u.role === 'doctor');
 }
 

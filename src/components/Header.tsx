@@ -1,3 +1,4 @@
+import { firebaseAuth } from '../services/firebase';
 import { CalendarDays, LogOut, Stethoscope, Users } from 'lucide-react';
 import type { User } from '../types/clinic';
 import { ShifaLogo } from './ShifaLogo';
@@ -60,14 +61,14 @@ export function Header({
               <Users size={15} />
               <span>Patients</span>
             </button>
-            {user.role === 'frontdesk' && (
+            {(firebaseAuth ? user.admin : user.role === 'frontdesk') && (
               <button
                 type="button"
                 className={`nav-pill ${activePage === 'doctors' ? 'active' : ''}`}
                 onClick={() => onSelectPage('doctors')}
               >
                 <Stethoscope size={15} />
-                <span>Doctors</span>
+                <span>{firebaseAuth ? 'Staff' : 'Doctors'}</span>
               </button>
             )}
           </nav>
@@ -84,7 +85,7 @@ export function Header({
                 {user.role === 'doctor'
                   ? 'Doctor'
                   : user.role === 'frontdesk'
-                    ? 'Front Desk / Admin'
+                    ? user.admin || !firebaseAuth ? 'Front Desk / Admin' : 'Front Desk'
                     : 'Nurse / Staff'}
               </span>
             </div>

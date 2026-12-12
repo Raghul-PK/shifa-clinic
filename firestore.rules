@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function googleStaffLogin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function email() {
+      return request.auth.token.email.lower();
+    }
+    function profile() {
+      return get(/databases/$(database)/documents/staff/$(email())).data;
+    }
+    function isStaff() {
+      return googleStaffLogin() && profile().active == true
+        && profile().role in ['doctor', 'frontdesk'];
+    }
+    function isDoctor() {
+      return isStaff() && profile().role == 'doctor';
+    }
+    function isAdmin() {
+      return isStaff() && profile().role == 'frontdesk' && profile().get('admin', false) == true;
+    }
+
+    match /staff/{staffEmail} {
+      allow get: if (googleStaffLogin() && staffEmail == email()) || isAdmin()
+        || (isStaff() && resource.data.role == 'doctor' && resource.data.active == true);
+      allow list: if isAdmin()
+        || (isStaff() && resource.data.role == 'doctor' && resource.data.active == true);
+      allow create: if isAdmin()
+        && staffEmail == staffEmail.lower()
+        && staffEmail.matches('^[^ @]+@[^ @]+[.][^ @]+$')
+        && request.resource.data.keys().hasOnly(['displayName', 'role', 'active', 'specialization', 'qualification'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 100
+        && request.resource.data.role in ['doctor', 'frontdesk']
+        && request.resource.data.active == true;
+      allow update: if isAdmin() && staffEmail != email()
+        && resource.data.get('admin', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+        && request.resource.data.active is bool;
+    }
+
+    match /staffContacts/{staffEmail} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && existsAfter(/databases/$(database)/documents/staff/$(staffEmail))
+        && request.resource.data.keys().hasOnly(['number'])
+        && request.resource.data.number is string
+        && request.resource.data.number.size() > 0
+        && request.resource.data.number.size() <= 32;
+    }
+
+    match /patients/{patientId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['id', 'opNumber', 'name', 'age', 'sex', 'address', 'phone', 'createdAt'])
+        && request.resource.data.id == patientId;
+    }
+
+    match /counters/patient {
+      allow get: if isStaff();
+      allow create: if isStaff() && request.resource.data.keys().hasOnly(['lastNumber'])
+        && request.resource.data.lastNumber == 1001;
+      allow update: if isStaff() && request.resource.data.keys().hasOnly(['lastNumber'])
+        && request.resource.data.lastNumber == resource.data.lastNumber + 1;
+    }
+
+    match /visits/{visitId} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['id', 'patientId', 'visitDate', 'appointmentTime',
+          'isReview', 'createdAt', 'doctorName', 'status', 'vitals', 'prescription'])
+        && request.resource.data.id == visitId
+        && request.resource.data.visitDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && visitId == request.resource.data.patientId + '_' + request.resource.data.visitDate
+        && exists(/databases/$(database)/documents/patients/$(request.resource.data.patientId))
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.prescription == {'items': [], 'reviewDate': '', 'reviewInvestigations': ''};
+      allow update: if isStaff() && (
+        (isDoctor()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['appointmentTime', 'isReview', 'doctorName', 'status', 'vitals', 'prescription']))
+        ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['appointmentTime', 'isReview', 'doctorName', 'status', 'vitals'])
+          && (request.resource.data.status == resource.data.status
+            || (resource.data.status == 'waiting' && request.resource.data.status == 'vitals_done')))
+      );
+    }
+
+    match /clinicalNotes/{visitId} {
+      allow read: if isDoctor();
+      allow create, update: if isDoctor()
+        && exists(/databases/$(database)/documents/visits/$(visitId))
+        && request.resource.data.keys().hasOnly(['complaints', 'diagnoses', 'plan',
+          'comorbidities', 'examinationFindings', 'outsideInvestigations']);
+    }
+
+    match /catalogs/{catalogId} {
+      allow get, create, update: if isDoctor()
+        && catalogId in ['catalog_diagnoses', 'catalog_drugs_v2'];
+    }
+  }
+}

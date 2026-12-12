@@ -1,3 +1,5 @@
+import { collection, doc, getDoc, getDocs, runTransaction } from 'firebase/firestore';
+import { clinicDb, firestore } from './firebase';
 import { SEED_PATIENTS, getTodayDateStr } from '../data/seedData';
 import type { Patient, Sex } from '../types/clinic';
 import { generateId, readStore, writeStore } from './storage';
@@ -13,6 +15,11 @@ export interface CreatePatientInput {
 }
 
 export async function listPatients(): Promise<Patient[]> {
+  if (firestore) {
+    const rows = await getDocs(collection(firestore, 'patients'));
+    return rows.docs.map((row) => ({ ...(row.data() as Patient), id: row.id }))
+      .sort((a, b) => b.opNumber.localeCompare(a.opNumber, undefined, { numeric: true }));
+  }
   const stored = readStore<Patient[]>(PATIENTS_KEY, () => SEED_PATIENTS);
   const seedById = new Map(SEED_PATIENTS.map((p) => [p.id, p]));
   let changed = false;
@@ -37,6 +44,10 @@ export async function listPatients(): Promise<Patient[]> {
 }
 
 export async function getPatientById(id: string): Promise<Patient | null> {
+  if (firestore) {
+    const record = await getDoc(doc(firestore, 'patients', id));
+    return record.exists() ? { ...(record.data() as Patient), id } : null;
+  }
   const patients = await listPatients();
   return patients.find((p) => p.id === id) ?? null;
 }
@@ -66,10 +77,9 @@ function nextOpNumber(patients: Patient[]): string {
 }
 
 export async function createPatient(input: CreatePatientInput): Promise<Patient> {
-  const patients = await listPatients();
   const newPatient: Patient = {
     id: generateId('pat'),
-    opNumber: nextOpNumber(patients),
+    opNumber: '',
     name: input.name.trim(),
     age: input.age,
     sex: input.sex,
@@ -77,6 +87,21 @@ export async function createPatient(input: CreatePatientInput): Promise<Patient>
     phone: input.phone.trim(),
     createdAt: getTodayDateStr(),
   };
+  if (firestore) {
+    const db = clinicDb();
+    const counter = doc(db, 'counters', 'patient');
+    const patientRef = doc(db, 'patients', newPatient.id);
+    return runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(counter);
+      const next = (Number(snapshot.data()?.lastNumber) || 1000) + 1;
+      const patient = { ...newPatient, opNumber: `OP-${next}` };
+      transaction.set(counter, { lastNumber: next });
+      transaction.set(patientRef, patient);
+      return patient;
+    });
+  }
+  const patients = await listPatients();
+  newPatient.opNumber = nextOpNumber(patients);
   writeStore<Patient[]>(PATIENTS_KEY, [newPatient, ...patients]);
   return newPatient;
 }

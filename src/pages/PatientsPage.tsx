@@ -15,7 +15,6 @@ import { listPatients } from '../services/patientService';
 import {
   addPatientToTodayAppointments,
   getLastVisitDatesByPatient,
-  getPatientIdsForDoctor,
   getPreviousVisits,
 } from '../services/visitService';
 import type { Patient, User, Visit } from '../types/clinic';
@@ -48,29 +47,23 @@ export function PatientsPage({
     setHistoryPatient(patient);
     setHistoryLoading(true);
     try {
-      const visits = await getPreviousVisits(patient.id);
+      const visits = await getPreviousVisits(patient.id, undefined, !isFrontDesk);
       setHistoryVisits(visits);
     } finally {
       setHistoryLoading(false);
     }
   }
 
-  const isDoctor = currentUser.role === 'doctor';
   const isFrontDesk = currentUser.role === 'frontdesk';
 
   async function loadPatients() {
     setLoading(true);
     try {
-      const [patList, visitDates, allowedIds] = await Promise.all([
+      const [patList, visitDates] = await Promise.all([
         listPatients(),
         getLastVisitDatesByPatient(),
-        isDoctor
-          ? getPatientIdsForDoctor(currentUser.displayName)
-          : Promise.resolve(null),
       ]);
-      setPatients(
-        allowedIds ? patList.filter((p) => allowedIds.has(p.id)) : patList
-      );
+      setPatients(patList);
       setLastVisitMap(visitDates);
     } finally {
       setLoading(false);
@@ -79,7 +72,7 @@ export function PatientsPage({
 
   useEffect(() => {
     void loadPatients();
-  }, [isDoctor, currentUser.displayName]);
+  }, []);
 
   const filtered = patients.filter((p) => {
     const q = search.trim().toLowerCase();
@@ -120,9 +113,7 @@ export function PatientsPage({
         <div>
           <h1 className="page-title">Patients</h1>
           <p className="muted">
-            {isDoctor
-              ? `Showing patients assigned to ${currentUser.displayName}.`
-              : 'Search registered patients, view previous visits, or book an appointment.'}
+            Search registered patients, view previous visits, or book an appointment.
           </p>
         </div>
 
